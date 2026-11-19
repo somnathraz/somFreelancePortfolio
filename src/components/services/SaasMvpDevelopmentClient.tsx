@@ -66,7 +66,7 @@ const caseStudyCards = [
     imageAlt: "PaperChai — booking-ready website product",
     href: "/projects/paperchai",
     hrefLabel: "View architecture",
-    liveHref: "https://paperchaiapp.com",
+    liveHref: "https://builder.kritvani.com",
   },
   {
     name: "LocalBoyNani",
@@ -118,7 +118,7 @@ const moreProofCards = [
     solves: "Generate invoices and chase payments via Slack / WhatsApp",
     image: "/images/project-8.png",
     imageAlt: "PaperChai Invoice app",
-    href: "https://app.paperchaiapp.com/",
+    href: "https://paperchai.kritvani.com/",
     external: true,
     hrefLabel: "Open live app",
     caseStudyHref: "/case-studies/paperchai-invoice",

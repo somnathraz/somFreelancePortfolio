@@ -39,7 +39,7 @@ export default function PaperChaiProjectPage() {
     name: "PaperChai",
     applicationCategory: "BusinessApplication",
     operatingSystem: "Web",
-    url: "https://paperchaiapp.com",
+    url: "https://builder.kritvani.com",
     description:
       "India-first profile-to-website builder that turns existing business information into booking-ready one-page websites.",
     author: {

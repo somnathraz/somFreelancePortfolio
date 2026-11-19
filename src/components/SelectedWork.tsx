@@ -159,12 +159,12 @@ const data = [
                             Read the full case study →
                         </a>
                         <a
-                            href="https://app.paperchaiapp.com/"
+                            href="https://paperchai.kritvani.com/"
                             target="_blank"
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-2 font-medium text-neutral-600 hover:underline dark:text-neutral-300"
                         >
-                            Open live app → app.paperchaiapp.com
+                            Open live app → paperchai.kritvani.com
                         </a>
                     </div>
                 </div>
@@ -427,7 +427,7 @@ const data = [
                     <a href="/projects/paperchai" className="inline-flex items-center gap-2 font-medium text-amber-600 hover:underline dark:text-amber-400">
                         View architecture →
                     </a>
-                    <a href="https://paperchaiapp.com" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 font-medium text-neutral-600 hover:underline dark:text-neutral-300">
+                    <a href="https://builder.kritvani.com" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 font-medium text-neutral-600 hover:underline dark:text-neutral-300">
                         Visit PaperChai →
                     </a>
                 </div>

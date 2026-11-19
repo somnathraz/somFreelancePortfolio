@@ -50,7 +50,7 @@ export default function PaperchaiInvoiceCaseStudyPage() {
 
       <article className="container mx-auto max-w-3xl px-4 pb-12 pt-28 md:pb-16 md:pt-32">
         <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-zinc-500">
-          Case study · Billing ops · Live at app.paperchaiapp.com
+          Case study · Billing ops · Live at paperchai.kritvani.com
         </p>
         <h1 className="mt-3 text-4xl font-bold tracking-tight md:text-5xl">
           PaperChai Invoice
@@ -162,7 +162,7 @@ export default function PaperchaiInvoiceCaseStudyPage() {
 
         <div className="mt-14 flex flex-wrap gap-4 border-t border-white/10 pt-10">
           <a
-            href="https://app.paperchaiapp.com/"
+            href="https://paperchai.kritvani.com/"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex h-11 items-center rounded-md bg-white px-5 text-sm font-medium text-black"

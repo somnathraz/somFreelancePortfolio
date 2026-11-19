@@ -62,7 +62,7 @@ const SUMMARY = [
   { label: "Market", value: "India-first" },
   { label: "Audience", value: "Small businesses and solo professionals" },
   { label: "Status", value: "In active development" },
-  { label: "Website", value: "paperchaiapp.com", href: "https://paperchaiapp.com" },
+  { label: "Website", value: "builder.kritvani.com", href: "https://builder.kritvani.com" },
 ];
 
 const PROBLEMS = [
@@ -315,7 +315,7 @@ export function PaperChaiCaseStudy() {
                 size="lg"
                 className="h-12 bg-amber-500 text-base text-black hover:bg-amber-400"
               >
-                <a href="https://paperchaiapp.com" target="_blank" rel="noopener noreferrer">
+                <a href="https://builder.kritvani.com" target="_blank" rel="noopener noreferrer">
                   Visit PaperChai
                   <ExternalLink className="ml-1 h-4 w-4" />
                 </a>
@@ -358,7 +358,7 @@ export function PaperChaiCaseStudy() {
                 <span className="h-2.5 w-2.5 rounded-full bg-zinc-700" />
                 <span className="h-2.5 w-2.5 rounded-full bg-zinc-700" />
                 <span className="ml-2 truncate font-mono text-[10px] text-zinc-500">
-                  glowgrace.paperchaiapp.com
+                  glowgrace.sites.kritvani.com
                 </span>
               </div>
               <div className="relative aspect-[9/16] max-h-[520px] bg-zinc-900">
@@ -566,7 +566,7 @@ export function PaperChaiCaseStudy() {
                 <span className="h-2.5 w-2.5 rounded-full bg-zinc-700" />
                 <span className="h-2.5 w-2.5 rounded-full bg-zinc-700" />
                 <span className="ml-2 font-mono text-[10px] text-zinc-500">
-                  yourname.paperchaiapp.com
+                  yourname.sites.kritvani.com
                 </span>
               </div>
               <div className="grid md:grid-cols-[1.2fr_0.8fr]">
@@ -827,7 +827,7 @@ export function PaperChaiCaseStudy() {
                     size="lg"
                     className="h-12 bg-amber-500 text-base text-black hover:bg-amber-400"
                   >
-                    <a href="https://paperchaiapp.com" target="_blank" rel="noopener noreferrer">
+                    <a href="https://builder.kritvani.com" target="_blank" rel="noopener noreferrer">
                       Explore PaperChai
                       <ExternalLink className="ml-1 h-4 w-4" />
                     </a>

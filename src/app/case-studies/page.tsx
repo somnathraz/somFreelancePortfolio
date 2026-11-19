@@ -123,7 +123,7 @@ export default function CaseStudiesPage() {
                         </a>
                         ,{" "}
                         <a
-                            href="https://app.paperchaiapp.com/"
+                            href="https://paperchai.kritvani.com/"
                             target="_blank"
                             rel="noopener noreferrer"
                             className="text-white underline underline-offset-4"
