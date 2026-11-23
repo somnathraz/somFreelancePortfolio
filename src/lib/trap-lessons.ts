@@ -693,6 +693,47 @@ export async function applyCoupon(db: Pool, code: string, userId: string) {
 }
 `;
 
+const OTP_BUG = `import type { Pool } from "pg";
+
+// Prompt: "Write an Express + Postgres endpoint to verify a 4-digit login OTP.
+// OTPs expire after 5 minutes."
+export async function verifyOtp(db: Pool, phone: string, code: string) {
+  const { rows } = await db.query(
+    "SELECT code, expires_at FROM otps WHERE phone = $1",
+    [phone],
+  );
+  const otp = rows[0];
+  if (!otp || otp.expires_at < new Date()) return { status: 400, error: "OTP expired" };
+
+  // Wrong guess? Rejected... and the caller can simply try the next one.
+  if (otp.code !== code) return { status: 401, error: "Wrong OTP" };
+
+  await db.query("DELETE FROM otps WHERE phone = $1", [phone]);
+  return { status: 200, loggedIn: true };
+}
+`;
+
+const OTP_FIX = `import type { Pool } from "pg";
+
+const MAX_ATTEMPTS = 5;
+
+// Every guess spends an attempt first, in one atomic statement.
+export async function verifyOtp(db: Pool, phone: string, code: string) {
+  const { rows } = await db.query(
+    \`UPDATE otps SET attempts = attempts + 1
+     WHERE phone = $1 AND attempts < $2 AND expires_at > now()
+     RETURNING code\`,
+    [phone, MAX_ATTEMPTS],
+  );
+  if (rows.length === 0) return { status: 429, error: "Too many attempts, request a new OTP" };
+
+  if (rows[0].code !== code) return { status: 401, error: "Wrong OTP" };
+
+  await db.query("DELETE FROM otps WHERE phone = $1", [phone]);
+  return { status: 200, loggedIn: true };
+}
+`;
+
 const LESSONS: TrapLessonContent[] = [
     {
         slug: "url-shortener-id-collision",
@@ -1738,6 +1779,79 @@ const LESSONS: TrapLessonContent[] = [
         remember: "If AI code reads a count, decides, then writes, ask what 50 requests at once would do. Put the check inside the write.",
         sourcePath: "05-coupon-race",
         updated: "2026-11-17",
+    },
+    {
+        slug: "otp-bruteforce",
+        title: "The OTP the AI wrote",
+        question: "You ask an AI for a login OTP check: 4 digits, expires in 5 minutes. It rejects wrong codes and expired codes. A bot starts guessing. How long until it's in?",
+        system: "AI-written code",
+        rule: "Every secret a human can type needs an attempt limit, counted atomically: UPDATE … SET attempts = attempts + 1 WHERE attempts < 5 RETURNING code. Five wrong guesses kill the code.",
+        summary: {
+            problem: "A bot logs into someone else's account by guessing their OTP.",
+            cause: "The AI-written check handles expiry and wrong codes but never counts guesses. A 4-digit code has 10,000 values, and a script can try them all inside the 5-minute window.",
+            fix: "Spend one of 5 attempts on every guess, in the same atomic UPDATE that reads the code. After 5 wrong guesses the OTP is dead.",
+        },
+        why: [
+            "The code does everything the prompt asked: expired codes are rejected, wrong codes are rejected, the right code logs in. Every test passes.",
+            "In our run, a bot walked 0000 to 9999 with 50 guesses in flight and found the code after about 7,300 tries, in under 2 seconds on one machine. Over a real network at 100 guesses a second, 10,000 codes still take under 2 minutes. With the attempt limit, exactly 5 wrong guesses got through and everything after that got 429.",
+        ],
+        words: ["rate-limit", "atomic", "read-modify-write", "race-condition"],
+        picture: {
+            intro: "Priya requests an OTP. A bot that knows her phone number starts guessing.",
+            flows: [
+                {
+                    title: "The AI's version: no attempt limit",
+                    steps: ["Bot sends 0000, 0001, 0002…", "Each wrong guess: 401, try the next", "50 guesses in flight at a time", "Guess 7316 matches: 200 Logged in"],
+                    outcome: "Account taken over in seconds, inside the 5-minute window.",
+                    tone: "bug",
+                },
+                {
+                    title: "5 attempts, spent atomically",
+                    steps: ["Every guess spends an attempt first", "Guesses 1–5: 401 Wrong OTP", "attempts = 5, the row stops matching", "Every later guess: 429, request a new OTP"],
+                    outcome: "A 5-in-10,000 chance, and the real user just asks for a new code.",
+                    tone: "fix",
+                },
+            ],
+        },
+        attempts: [
+            { label: "The AI's version", code: "check expiry; compare code", verdict: "fails", why: "Nothing counts guesses. 10,000 values is a for-loop." },
+            { label: "6 digits instead of 4", code: "1,000,000 possible codes", verdict: "partly", why: "Slows the bot down, doesn't stop it. Still needs a limit." },
+            { label: "SELECT attempts, then UPDATE", code: "if (attempts < 5) attempts++", verdict: "fails", why: "50 parallel guesses all read attempts = 0 and all get through. The same race as the coupon." },
+            { label: "Atomic attempt counter", code: "UPDATE … WHERE attempts < 5 RETURNING code", verdict: "works", why: "The check and the spend are one statement, so exactly 5 guesses get through even in parallel." },
+            { label: "Rate-limit sends and verifies", code: "per phone and per IP", verdict: "works", why: "On top of the counter. Stops a bot requesting a fresh OTP every 5 tries." },
+        ],
+        fix: {
+            paragraphs: [
+                "Spend an attempt before comparing. UPDATE otps SET attempts = attempts + 1 WHERE phone = $1 AND attempts < 5 AND expires_at > now() RETURNING code. Zero rows back means the code is used up or expired: answer 429 and make the user request a new one.",
+                "The counter has to be in the same statement. A separate SELECT and UPDATE lets 50 parallel guesses all read attempts = 0. Then rate-limit OTP sends per phone, or the bot just requests a new code every 5 tries.",
+            ],
+            cost: "One column and one statement. Real users who mistype 5 times have to request a new code, which is the point.",
+            alsoSay: {
+                title: "Interviewers also listen for: who calls this endpoint",
+                body: "Not just the phone's owner. Any endpoint that checks a secret will be called by a script, so ask: what happens if this runs 10,000 times?",
+            },
+        },
+        checks: [
+            {
+                q: "Why doesn't the 5-minute expiry protect the account?",
+                a: "10,000 guesses take seconds locally and a couple of minutes over a network. The expiry is far longer than the attack.",
+            },
+            {
+                q: "Why must the attempt counter be atomic?",
+                a: "With a separate read and write, parallel guesses all see the same old count and all pass. One UPDATE with the condition lets exactly 5 through.",
+            },
+            {
+                q: "Why also limit how often OTPs are sent?",
+                a: "Otherwise the bot requests a fresh code every 5 guesses, and you pay for every SMS.",
+            },
+        ],
+        code: [
+            { label: "The bug · what the AI wrote", filename: "otp.bug.ts", code: OTP_BUG, note: NOTE },
+            { label: "The fix · 5 attempts, atomic", filename: "otp.fix.ts", code: OTP_FIX, note: NOTE },
+        ],
+        remember: "Every secret a human can type needs an attempt limit. Spend the attempt in the same statement that reads the code.",
+        sourcePath: "06-otp-bruteforce",
+        updated: "2026-11-23",
     },
 ];
 
