@@ -112,6 +112,11 @@ const EXTRAS: Record<string, TrapExtras> = {
             { platform: "youtube", url: "https://www.youtube.com/shorts/wpUaW_0VY8s", youtubeId: "wpUaW_0VY8s" },
         ],
     },
+    "otp-bruteforce": {
+        reels: [
+            { platform: "youtube", url: "https://www.youtube.com/shorts/HFhCrIAYxEI", youtubeId: "HFhCrIAYxEI" },
+        ],
+    },
     "booking-race-condition": {
         series: "Booking system",
         reels: [
