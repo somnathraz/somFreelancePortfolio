@@ -1,255 +1,279 @@
 ---
-title: "PostgreSQL 19 Beta 3: Rehearse Your SaaS Upgrade Now"
-metaTitle: "PostgreSQL 19: A SaaS Upgrade Rehearsal"
-description: "A practical PostgreSQL 19 rehearsal for SaaS teams: test compatibility, choose an upgrade path, validate workloads and design a credible rollback."
+title: "PostgreSQL 19 Is Out: A SaaS Upgrade Guide"
+metaTitle: "PostgreSQL 19 Upgrade: A SaaS Production Guide"
+description: "PostgreSQL 19 upgrade guide for SaaS teams: what blocks pg_upgrade, which defaults changed, how to test, what can break, and how to keep a real rollback."
 date: "2026-09-11"
-updated: "2026-09-11"
+updated: "2026-11-25"
 author: "Somanath Khadanga"
 category: "Production Readiness"
 tags:
   - PostgreSQL 19
+  - PostgreSQL 19 upgrade
+  - pg_upgrade
   - SaaS database upgrade
-  - PostgreSQL migration
   - production readiness
 readTime: "11 min read"
 shareImage: "/images/blog/postgresql-19-saas-upgrade-rehearsal.png"
 primaryKeyword: "PostgreSQL 19 upgrade"
 relatedService: "/services/production-readiness-upgrade"
+faq:
+  - question: "Should a SaaS team upgrade to PostgreSQL 19 now?"
+    answer: "Rehearse now and schedule production only when your provider supports 19 outside preview, your extensions are confirmed, and the rehearsal passes. Teams on PostgreSQL 14 should move to a supported version soon, because 14 received its final release on November 12, 2026, but that version does not have to be 19."
+  - question: "Can I use PostgreSQL 19's sequence replication to upgrade from 17 or 18?"
+    answer: "No. Refreshing sequences requires the publisher to be running PostgreSQL 19 or later. When the old server is the publisher, set sequence values yourself during cutover."
+  - question: "Can I go back to the old version after upgrading to PostgreSQL 19?"
+    answer: "It depends on the transfer mode and on whether the new cluster has taken writes. Copy and clone leave the old cluster usable. Link mode makes it unsafe once the new cluster starts, and swap can make it unsafe during the upgrade. In every mode, writes made after cutover exist only on the new cluster."
 ---
 
 ![A PostgreSQL upgrade rehearsal moving a database through compatibility, workload and rollback gates](/images/blog/postgresql-19-saas-upgrade-rehearsal.png)
 
-PostgreSQL 19 is close enough to plan for, but not ready to run your production SaaS.
+PostgreSQL 19 was [released on November 19, 2026](https://www.postgresql.org/about/news/postgresql-19-released-3449/). A PostgreSQL 19 upgrade is no longer a beta exercise, but it is not a routine patch either. Some schemas stop `pg_upgrade` outright, several defaults changed, and the safe rollback window depends on choices made before the maintenance starts.
 
-The PostgreSQL project released Beta 3 on August 13, 2026. Its announcement explicitly asks teams to test typical application workloads while warning against production use. It also records fixes made during the beta cycle, including changes to temporal-table syntax and logical replication sequence synchronization. That is the point of a beta: discover incompatibilities while the cost of finding them is still low. The [official Beta 3 announcement](https://www.postgresql.org/about/news/postgresql-186-1711-1615-1519-1424-and-19-beta-3-released-3365/) is an invitation to rehearse, not a signal to upgrade customers today.
+The useful question for a SaaS team is not "Which new feature can we announce?" It is "Can we move this database without losing data, changing query results or discovering an unsupported extension during the maintenance window?"
 
-For a SaaS founder, the useful question is not “Which PostgreSQL 19 feature can we announce?” It is “Can we move our database without losing data, violating tenant boundaries, extending downtime or discovering an unsupported extension during the maintenance window?”
+This guide replaces our Beta 3 rehearsal advice with the final release behavior.
 
-The right work now is a realistic upgrade rehearsal. It should produce evidence about compatibility, elapsed time, workload behavior and rollback. When PostgreSQL 19 becomes generally available—and when your managed provider supports the exact capabilities you need—you can make the production decision from measured results instead of release-day optimism.
+## Who Needs to Act, and When
 
-## Keep Beta 3 Out of Production
+The [PostgreSQL versioning page](https://www.postgresql.org/support/versioning/) sets the calendar:
 
-PostgreSQL describes beta and release-candidate builds as pre-release testing versions. Features may still change incompatibly or be removed, and serious bugs may remain. Its [beta policy](https://www.postgresql.org/developer/beta/) strongly advises against using them in production installations or active development projects.
-
-That creates a clean boundary:
-
-- production remains on a supported stable major and current minor release;
-- a disposable environment runs PostgreSQL 19 Beta 3;
-- representative schema, data shape and workloads are copied into that environment;
-- every result is treated as rehearsal evidence, not a production approval.
-
-If you are on PostgreSQL 14, there is a second clock to watch. The Beta 3 announcement says PostgreSQL 14 stops receiving fixes on November 12, 2026. Do not turn that deadline into a rushed jump to 19. A tested move to an already supported stable major may be safer than waiting for the newest major, your provider’s rollout and your own compatibility work to align.
-
-This is a good example of [boring architecture as a business advantage](/blog/boring-architecture-for-saas): boring does not mean frozen. It means changes are introduced through repeatable, observable mechanisms.
-
-## Define What the Rehearsal Must Prove
-
-“The app started” is not an upgrade result.
-
-A useful rehearsal answers five questions:
-
-1. Can the complete schema and data move through the chosen upgrade path?
-2. Can every application process connect, migrate and run its important queries?
-3. Are extensions, drivers, backup tools and operational agents compatible?
-4. Does the upgraded workload stay inside your latency and resource budgets?
-5. Can you abandon the upgrade and restore service within the agreed recovery window?
-
-Write those questions into an acceptance sheet before creating the test environment. Add owners and measurable thresholds. For example:
-
-```text
-Schema migration: completes without manual edits
-API smoke suite: 100% pass
-Tenant isolation tests: 100% pass
-Critical query p95: no more than agreed regression budget
-Background jobs: no duplicate or missing outcomes
-Restore drill: completes inside recovery objective
-Rollback decision: named owner and deadline
-```
-
-The exact numbers belong to your product and service commitments. Do not copy another company’s thresholds. A small internal tool and a multi-tenant billing platform should not share the same database risk budget.
-
-## Inventory the Real Database Contract
-
-The PostgreSQL server is only one part of the contract. Before the rehearsal, inventory every component that can make a major upgrade fail:
-
-- current server major and minor versions;
-- managed provider, region, plan and failover topology;
-- extensions and their installed versions;
-- application drivers, ORMs and connection poolers;
-- migration tooling and schema ownership conventions;
-- backup, point-in-time recovery and restore procedures;
-- logical replication slots and publications;
-- read replicas and routing rules;
-- CDC, analytics and data-warehouse consumers;
-- monitoring, audit and security agents;
-- jobs or scripts that query system catalogs directly.
-
-Include all deployed application processes, not only the web server. An API can pass while a worker fails because it uses a different driver, a stale container image or an extension-backed query path.
-
-Run this inventory against production metadata, but keep the rehearsal isolated. Use a recent restored backup or a masked copy with realistic table sizes, skew, indexes and long-running queries. A tiny seed database can prove syntax and still conceal the lock duration, disk pressure and execution-plan changes that matter.
-
-Sensitive production data should not become the price of realism. Preserve distribution and scale with masking, synthetic replacement or a controlled restore environment that follows the same access and retention rules as production.
-
-## Read the Migration Section Before the Feature List
-
-PostgreSQL 19 includes useful capabilities: `REPACK` with a concurrent option, sequence-value replication, parallel index work for autovacuum, online checksum changes and `WAIT FOR` to support read-your-writes behavior on standbys. But the migration notes deserve attention first.
-
-The [PostgreSQL 19 release notes](https://www.postgresql.org/docs/19/release-19.html) list compatibility changes alongside those features. They include forcing `standard_conforming_strings` on, rejecting certain object names, changing behavior for some JSON and SQL operations, and blocking `pg_upgrade` for affected `btree_gist` indexes on `inet` or `cidr` values.
-
-Build a compatibility register with four columns:
-
-| Change | Used here? | Evidence | Required action |
+| Your version | Current minor | Support ends | Sensible next step |
 | --- | --- | --- | --- |
-| Server setting or removed behavior | Yes / No / Unknown | Config query or test | Change config or code |
-| Extension or index restriction | Yes / No / Unknown | Catalog query | Upgrade, rebuild or remove |
-| SQL behavior change | Yes / No / Unknown | Query and expected output | Update test or application |
-| Tooling dependency | Yes / No / Unknown | Vendor support statement | Wait or replace |
+| 14 | 14.25 | Ended November 12, 2026 | Move to a supported major soon; 17 or 18 may be the lower-risk target |
+| 15 | 15.20 | November 11, 2027 | Plan a 2027 upgrade and rehearse 19 as a candidate |
+| 16 | 16.16 | November 9, 2028 | No deadline pressure; rehearse |
+| 17 | 17.12 | November 8, 2029 | No deadline pressure; upgrade for a reason |
+| 18 | 18.7 | November 14, 2030 | No deadline pressure; upgrade for a reason |
+| 19 | 19.0 | November 19, 2031 | Keep current on minors |
 
-“Unknown” is not a harmless status. It is a task with an owner.
+The last column is our recommendation, not project policy.
 
-Do not enable PostgreSQL 19 features during the first compatibility run. First prove the current application on the new major with no intentional product changes. Feature adoption can follow as a separate deployment with a smaller debugging surface.
+Patch your current major first. The November 12 minor releases are security updates, and they should not wait for a major upgrade.
 
-## Choose an Upgrade Path by Recovery Model
+### Managed providers
 
-A major-version upgrade is a data movement and recovery decision, not merely a package update.
+Provider support is uneven. When checked on November 25, 2026:
 
-PostgreSQL documents three broad paths: dump and restore, `pg_upgrade`, and logical replication. The [major-upgrade documentation](https://www.postgresql.org/docs/19/upgrading.html) recommends reading every intervening release’s migration notes and testing client applications against concurrent old and new installations.
+- **Amazon RDS:** 19.0 is in the [Database Preview Environment](https://aws.amazon.com/about-aws/whats-new/2026/11/postgresql-19-amazon-rds-database-preview-environment/). Preview instances are deleted after 60 days, and their snapshots cannot be copied to production.
+- **Azure Database for PostgreSQL:** 19 is [in preview](https://learn.microsoft.com/en-us/azure/postgresql/configure-maintain/concepts-supported-versions), in East Asia only, and some extensions may not be supported.
+- **Neon:** its [compatibility page](https://neon.com/docs/reference/compatibility) lists 19 as supported, with 18 still the default.
 
-### Dump and restore
+We did not confirm the status of other providers. Read your provider's version page rather than assuming, and check extensions separately from the server version.
 
-Dump and restore is conceptually clear and produces a freshly created destination. It can also expose old assumptions that survived unnoticed in the existing cluster.
+## What Changed That Can Break an Application
 
-Its main cost is time. Export, transfer, import, index construction and validation all sit in the maintenance window unless you add more coordination. Measure the process with realistic data and disk conditions; do not estimate it from database size alone.
+The [PostgreSQL 19 release notes](https://www.postgresql.org/docs/19/release-19.html) list the incompatibilities in full. If you skip versions, read the migration section of every release in between as well. These are the items most likely to reach a SaaS codebase.
 
-This path can suit smaller databases that have a comfortable maintenance window and value simplicity over minimal downtime.
+### Blockers to clear first
 
-### `pg_upgrade`
+- **GiST indexes on `inet` or `cidr` built with `btree_gist`.** Those operator classes can miss rows that should be returned. `pg_upgrade` refuses clusters that contain them.
+- **Line breaks in database, role or tablespace names.** Rare, but `pg_upgrade` refuses these too.
+- **`MULE_INTERNAL` encoding.** Removed. Affected databases need a dump and restore into another encoding.
+- **RADIUS authentication.** Removed, so move those logins to another method before cutover.
+- **Mismatched data checksums.** Not new in 19, but easy to hit. Since PostgreSQL 18, [`initdb` enables checksums by default](https://www.postgresql.org/docs/18/release-18.html) and `pg_upgrade` requires both clusters to match.
+- **Logical decoding plugins that are not allowed.** The `output_plugin_libraries` setting, also present in recent minor releases, trusts only `pgoutput` and `test_decoding` by default. If a CDC tool uses another plugin, add it to the new cluster. When migrating from 17 or later, `pg_upgrade --check` fails otherwise.
 
-`pg_upgrade` reuses existing user data files while creating new system tables, avoiding a full dump and restore. Its [official documentation](https://www.postgresql.org/docs/19/pgupgrade.html) provides a `--check` mode that examines compatibility without changing data. It also warns that external module binary compatibility cannot be verified automatically.
+### Things that change behavior quietly
 
-Use `--check` early, then run the entire process on a restored copy. Record preparation time, shutdown time, upgrade time, post-upgrade scripts, statistics collection, extension updates and validation. The shortest command is not necessarily the shortest maintenance window.
+- **JIT is off by default.** Transactional workloads may not notice. Large reporting queries might.
+- **`standard_conforming_strings` is always on.** Code relying on backslash escapes in ordinary string literals needs fixing. `escape_string_warning` no longer exists.
+- **`json_array()` over a query that returns no rows** now gives an empty array instead of `NULL`. An API that checks for `NULL` will take a different path.
+- **Lock capacity.** The `max_locks_per_transaction` default is now 128, but the notes say settings must effectively be doubled to match earlier capacity. A configuration that explicitly sets 256 needs 512 to stand still.
+- **`io_workers` is gone**, replaced by four settings including `io_min_workers` and `io_max_workers`.
+- **MD5 logins produce a warning** after successful authentication. It can be silenced with `md5_password_warnings`, but SCRAM is the fix.
+- **TOAST compression defaults to lz4** when the server is built with LZ4 support.
+- **Monitoring names moved.** `sync_error_count` became `sync_table_error_count`, and several buffer wait events were renamed or split. Dashboards and alerts that match the old names will go silent.
 
-Be explicit about transfer mode. A fast link-based rehearsal may not represent the rollback characteristics of the production choice. The plan must state when the old cluster stops being a safe fallback.
+### Things that need a reindex
 
-### Logical replication
+Full text search and `pg_trgm` now classify characters with the database's locale provider. In databases that use ICU or builtin, and whose behavior differs from `LC_CTYPE`, results can change. After `pg_upgrade`, the notes recommend reindexing those indexes and recomputing stored `tsvector` values. Indexes that use `fuzzystrmatch` functions such as `soundex()` should be reindexed as well.
 
-Logical replication can run old and new major versions in parallel and reduce the final switchover window. In exchange, it adds a period when two clusters, replication state, schema coordination and cutover ordering all matter.
+## Step 1: Run the Pre-Flight Queries
 
-Test every object your product depends on, including sequences, large objects, schema changes and extension-managed data. PostgreSQL 19 adds sequence-value replication, but Beta 3 also included fixes in that exact area. Treat the final PostgreSQL 19 behavior—and your provider’s implementation—as the contract you must validate, not an assumption based on a headline.
+These read-only queries find most of the blockers. Run the index queries in every database, including the ones nobody remembers. The SQL was checked on a throwaway PostgreSQL 17 cluster, not on a production system, so try it on a copy of yours first.
 
-Logical replication is useful when downtime is expensive enough to justify the extra operational surface. It is not automatically the “advanced” or correct choice for every SaaS.
+Find the `btree_gist` indexes that block `pg_upgrade`, and whether a constraint owns them:
 
-## Replay Workloads, Not Just Unit Tests
-
-Database upgrades fail in the gaps between application correctness and production behavior.
-
-Run the normal automated suite, then add workload checks that exercise:
-
-- sign-up, authentication and tenant provisioning;
-- tenant-scoped reads and writes;
-- billing state transitions and idempotent webhook handling;
-- background jobs, retries and scheduled work;
-- large reports, exports and admin queries;
-- row-level security policies, if used;
-- transactions with locks or high contention;
-- replica reads and read-after-write expectations;
-- backup, restore and point-in-time recovery;
-- failover and reconnect behavior.
-
-Capture representative query fingerprints from production observability, then replay safe versions in the rehearsal. Compare execution plans, latency distributions, rows examined, temporary-file use, CPU, memory, I/O and lock waits. Focus first on high-volume and business-critical queries, not whichever query is easiest to benchmark.
-
-This is where [minimum viable observability](/blog/minimum-viable-observability-saas) becomes practical. An upgrade dashboard should connect database signals to customer outcomes: checkout completion, job throughput, error rate and tenant-facing latency. A lower database CPU graph does not compensate for a broken billing transition.
-
-When a plan changes, decide whether it is a regression, an improvement or merely different. Save `EXPLAIN (ANALYZE, BUFFERS)` output for a controlled set of important queries, but avoid running unsafe diagnostic queries against customer traffic.
-
-## Test New Features as Separate Experiments
-
-After compatibility passes, evaluate only the PostgreSQL 19 features that solve an actual problem.
-
-`WAIT FOR` may help a product that sends writes to the primary and reads to replicas, but first document where stale reads are visible and what extra waiting does to latency and availability during replica lag.
-
-Concurrent `REPACK` may reduce the disruption of reclaiming space or reorganizing a table, but test disk usage, transaction duration, workload contention and cancellation. “Concurrent” does not mean operationally free.
-
-Parallel autovacuum index work may help large tables, but observe total I/O and interference with foreground traffic. More parallelism can finish maintenance sooner while creating a sharper resource peak.
-
-Sequence replication can simplify some logical-replication cutovers, but validate allocation, catch-up and ownership with your schema. A successful row copy does not prove that the next generated identifier will be correct after promotion.
-
-Keep each experiment behind a written hypothesis:
-
-```text
-Problem: users sometimes read stale state after a write
-Change: use WAIT FOR on one eligible read path
-Success: freshness improves within the latency budget
-Abort: replica lag turns the wait into an availability risk
+```sql
+SELECT n.nspname, t.relname AS table_name, i.relname AS index_name,
+       o.opcname, con.conname
+FROM pg_index x
+JOIN pg_class i ON i.oid = x.indexrelid
+JOIN pg_class t ON t.oid = x.indrelid
+JOIN pg_namespace n ON n.oid = i.relnamespace
+CROSS JOIN LATERAL unnest(x.indclass::oid[]) AS c(opcoid)
+JOIN pg_opclass o ON o.oid = c.opcoid
+LEFT JOIN pg_constraint con ON con.conindid = i.oid
+WHERE o.opcname IN ('gist_inet_ops', 'gist_cidr_ops');
 ```
 
-That discipline prevents a database upgrade from becoming an unreviewable bundle of feature changes.
+For an ordinary index, build the replacement on the **old** server, then drop the old one:
 
-## Design Rollback Before Cutover
+```sql
+CREATE INDEX CONCURRENTLY sessions_addr_gist
+  ON sessions USING gist (addr inet_ops);
+DROP INDEX CONCURRENTLY sessions_addr_old;
+```
 
-“Restore the backup” is not yet a rollback plan.
+If `conname` is not null, an exclusion constraint owns the index. Booking, IP-allocation and rate-limit tables are typical places. The constraint has to be recreated with `inet_ops`, and that takes a lock and a plan for conflicting writes.
 
-State exactly:
+Check settings, encodings and passwords:
 
-- which copy of data is authoritative at each phase;
-- how writes are stopped, drained or redirected;
-- how in-flight jobs and webhooks are handled;
-- when rollback remains possible without reconciling two histories;
-- who makes the go/no-go decision;
-- which signals trigger rollback;
-- how long restore and application redeployment actually take;
-- how customers are informed if the maintenance window changes.
+```sql
+SELECT name, setting, source FROM pg_settings
+WHERE name IN ('standard_conforming_strings', 'escape_string_warning',
+  'max_locks_per_transaction', 'io_workers', 'jit', 'data_checksums');
 
-Run the rollback drill. Restore data, deploy the old application version, reconnect workers and execute integrity checks. A backup is only evidence of recoverability after a restore has succeeded under conditions close to the planned event.
+SELECT setdatabase, setrole, setconfig FROM pg_db_role_setting;
 
-For managed PostgreSQL, do not assume the provider’s “upgrade” button defines this whole process. Confirm extension support, replica behavior, maintenance controls, snapshot semantics, point-in-time recovery, connection endpoints and downgrade limitations in the provider documentation available when you schedule the work.
+SELECT datname, pg_encoding_to_char(encoding) AS encoding,
+       datlocprovider, datcollate, datctype
+FROM pg_database;
 
-## A Seven-Step PostgreSQL 19 Rehearsal
+-- Needs superuser; managed providers may not allow it
+SELECT rolname FROM pg_authid WHERE rolpassword LIKE 'md5%';
+```
 
-Use this as the practical action plan:
+The `datlocprovider` column exists from PostgreSQL 15. List CDC plugins and extensions next:
 
-1. **Hold production on a supported stable release.** Patch the current minor version and separate urgent support work from the PostgreSQL 19 evaluation.
-2. **Inventory the database contract.** Record versions, extensions, drivers, poolers, replicas, CDC consumers, operational tooling and every deployed application process.
-3. **Create a representative isolated copy.** Preserve scale and data shape without weakening customer-data controls.
-4. **Run migration compatibility checks.** Review every intervening migration note, run the selected tool’s checks and resolve each unknown dependency.
-5. **Execute the full upgrade path.** Time preparation, cutover, post-upgrade work and validation—not only the central upgrade command.
-6. **Replay critical workloads and failure paths.** Compare customer outcomes, query behavior, resource use, jobs, replicas, backups and failover with the baseline.
-7. **Prove rollback and write the decision.** Record triggers, authority, timings, evidence, unresolved risks and the conditions required before production adoption.
+```sql
+SELECT DISTINCT plugin FROM pg_replication_slots WHERE plugin IS NOT NULL;
+SELECT extname, extversion FROM pg_extension ORDER BY extname;
+```
 
-Repeat the rehearsal against the final release and your provider’s supported version. A beta result reduces uncertainty; it does not certify a different build or control plane.
+Then search application code, migrations and connection options for `standard_conforming_strings`, `escape_string_warning` and `json_array(`. Include workers, cron jobs and reporting scripts, not only the web service.
 
-## Common Upgrade Mistakes
+## Step 2: Choose an Upgrade Path by Recovery Model
 
-### Testing an empty schema
+PostgreSQL documents [three paths](https://www.postgresql.org/docs/19/upgrading.html): dump and restore, `pg_upgrade`, and logical replication.
 
-Schema creation can pass while real indexes, table sizes, data distributions and locks fail. Use a representative data shape.
+| Path | Downtime driver | Good fit | Main trap |
+| --- | --- | --- | --- |
+| Dump and restore | Export, import and index builds | Small databases with a generous window | Use the 19 client tools; old dumps taken with `standard_conforming_strings = off` will not load properly |
+| `pg_upgrade` | Server stop, checks, file transfer | Self-managed, medium to large | Transfer mode decides whether the old cluster survives |
+| Logical replication | Final switchover | Downtime is expensive | Schema changes, sequences and large objects need separate handling |
 
-### Treating extension installation as compatibility
+One misunderstanding is worth clearing up. PostgreSQL 19 adds sequence replication, which sounds like it fixes a classic upgrade problem. It does not fix this one. The [restrictions page](https://www.postgresql.org/docs/19/logical-replication-restrictions.html) says refreshing sequences requires the **publisher** to be on 19 or later, and in an upgrade from 18 or earlier the publisher is the old server. Set sequence values explicitly at cutover, then insert a test row before opening traffic.
 
-An extension may install successfully and still behave differently with your schema or workload. Test the paths that depend on it.
+Large objects and DDL are not replicated either, so freeze schema changes during the sync.
 
-### Combining the major upgrade with schema redesign
+## Step 3: Rehearse on a Realistic Copy
 
-Changing partitioning, adopting new features and upgrading the server at once makes failures harder to isolate. Establish compatibility first.
+Restore a recent backup, or a masked copy with production-like size and skew, into an isolated environment. A seed database proves syntax and hides lock duration, disk pressure and plan changes.
 
-### Measuring only downtime
+For self-managed servers, start with the check. Paths here are illustrative:
 
-A ten-minute cutover followed by hours of slow queries is not a ten-minute upgrade. Measure post-cutover stability and recovery work.
+```bash
+/usr/pgsql-19/bin/pg_upgrade --check \
+  --old-bindir /usr/pgsql-17/bin --new-bindir /usr/pgsql-19/bin \
+  --old-datadir /data/17 --new-datadir /data/19 --clone
+```
 
-### Forgetting non-web processes
+Use the **new** version's binary and pass the transfer mode you intend to use, because that enables mode-specific checks. The [`pg_upgrade` documentation](https://www.postgresql.org/docs/19/pgupgrade.html) says `--check` changes no data and can run while the old server is up. It cannot verify that external modules are binary compatible, so a clean check is necessary and not sufficient.
 
-Workers, cron tasks, analytics consumers and migration scripts often have different connection settings and deployment lifecycles. Include them in the contract and smoke suite.
+Initialize the new cluster with matching checksums. If the old one has them off, use `initdb --no-data-checksums`, or enable checksums offline on the old cluster before the upgrade.
 
-### Having a rollback artifact but no rollback deadline
+Then run the whole upgrade, and finish the post-upgrade work:
 
-Once the new cluster accepts writes, going back may require reconciliation. Define the last safe decision point before cutover begins.
+```bash
+vacuumdb --all --analyze-in-stages --missing-stats-only
+vacuumdb --all --analyze-only
+```
 
-## The Founder Decision
+`pg_upgrade` transfers most optimizer statistics, but not extension statistics or the cumulative counters that trigger autovacuum. Run any extension update script it generates, do the reindexing described above, and time every stage.
 
-PostgreSQL 19 Beta 3 is worth testing now precisely because it is not a production release.
+## Step 4: Test the Workload, Not the Server
 
-The rehearsal gives engineering time to find incompatible extensions, fragile queries, unrealistic downtime estimates and weak restore procedures before a calendar deadline turns them into business risk. It also separates useful new capabilities from features that merely look interesting in release notes.
+"The app started" is not an upgrade result. Compare the old and new copies on:
 
-Adopt PostgreSQL 19 in production only after the final release exists, your provider and dependencies support it, representative workloads pass, the maintenance window is credible and rollback has been demonstrated. Until then, keep production boring and make the rehearsal demanding.
+- sign-up, login, tenant provisioning and tenant isolation, including row-level security policies;
+- billing transitions and idempotent webhook handling;
+- background jobs, retries and scheduled work;
+- search results for non-ASCII and accented text;
+- endpoints that return JSON built in SQL, particularly with empty results;
+- large reports and exports, with JIT off and then on;
+- replica reads, CDC consumers, backup and point-in-time restore.
 
-If the exercise exposes unclear ownership, untested recovery or hidden infrastructure dependencies, a broader [production-readiness review](/services/production-readiness-upgrade) is likely more valuable than rushing the version change.
+Save `EXPLAIN (ANALYZE, BUFFERS)` for a fixed set of critical queries before and after. PostgreSQL 19 includes many planner changes, so treat a different plan as something to classify: better, worse or merely different. If reports slow down, test `SET jit = on` in that session before changing it globally.
+
+Write the pass criteria down first. These are illustrative:
+
+```text
+Smoke suite and tenant isolation tests: 100% pass
+Critical query p95: inside the agreed regression budget
+Background jobs: no duplicate or missing outcomes
+Search comparison: every difference explained
+Restore drill: completes inside the recovery objective
+```
+
+A database dashboard alone is not enough here. Tie it to customer outcomes, as described in [minimum viable observability](/blog/minimum-viable-observability-saas).
+
+## Step 5: Cut Over With a Written Rollback
+
+Use this order for the window:
+
+1. Patch the old server to its current minor and confirm a tested backup.
+2. Freeze schema migrations and deploys.
+3. Stop writes: drain workers, pause cron, hold webhooks in a queue.
+4. Run the rehearsed upgrade, with the same flags.
+5. Run statistics, extension scripts and integrity checks.
+6. Smoke-test with internal traffic while rollback is still simple.
+7. Make the go/no-go decision, then open writes.
+
+How far back you can go depends on the transfer mode:
+
+| Mode | Is the old cluster still usable? |
+| --- | --- |
+| Copy (default), `--clone`, `--copy-file-range` | Yes, it is unmodified |
+| `--link` | Yes until the new cluster starts; unsafe after that |
+| `--swap` | Unsafe once `pg_upgrade` reports the old cluster should not be started |
+
+When the old cluster is unsafe, the documented way back is a restore from backup.
+
+Step 7 is the real line in every mode. Once customers write to 19, returning to the old cluster drops those writes unless something carries them back. Some teams plan reverse logical replication for this. Rehearse it like any other path, including sequences, and do not adopt 19-only features while that fallback matters.
+
+For managed databases, the provider's button does not define this plan. Confirm snapshot behavior, replica handling, restore time and whether downgrade exists at all. Usually the fallback is restoring a pre-upgrade snapshot to a new instance.
+
+## Adopt New Features Later
+
+Prove the existing application on 19 first. Then consider features one at a time, each with a hypothesis and an abort condition:
+
+- **`REPACK (CONCURRENTLY)`** rebuilds bloated tables without blocking reads and writes. Watch disk space and replication slots.
+- **`WAIT FOR LSN`** lets a standby session wait for a given write before reading. It can fix stale reads and add latency when a replica lags.
+- **`INSERT ... ON CONFLICT DO SELECT`** simplifies get-or-create code.
+- **Parallel autovacuum for indexes** can finish sooner while creating a sharper I/O peak.
+- **`pg_plan_advice`** can stabilize a query plan that regresses.
+
+Separating adoption from upgrade is [boring architecture](/blog/boring-architecture-for-saas) in practice: one change, one way to explain a failure.
+
+## Common Mistakes
+
+- **Testing an empty schema.** Index builds, locks and plans only show up at realistic size.
+- **Treating extension installation as compatibility.** Exercise the queries that depend on it.
+- **Combining the upgrade with a redesign.** Partitioning and ORM changes belong in separate releases. The same applies to connection changes such as [moving off Prisma Accelerate](/blog/prisma-accelerate-retirement-migration).
+- **Measuring only downtime.** A short cutover followed by hours of slow queries is not a short upgrade.
+- **Having a backup but no rollback deadline.** Name the person and the moment that ends the option.
+
+## Frequently Asked Questions
+
+### Should a SaaS team upgrade to PostgreSQL 19 now?
+
+Rehearse now and schedule production only when your provider supports 19 outside preview, your extensions are confirmed, and the rehearsal passes. Teams on PostgreSQL 14 should move to a supported version soon, because 14 received its final release on November 12, 2026, but that version does not have to be 19.
+
+### Can I use PostgreSQL 19's sequence replication to upgrade from 17 or 18?
+
+No. Refreshing sequences requires the publisher to be running PostgreSQL 19 or later. When the old server is the publisher, set sequence values yourself during cutover.
+
+### Can I go back to the old version after upgrading to PostgreSQL 19?
+
+It depends on the transfer mode and on whether the new cluster has taken writes. Copy and clone leave the old cluster usable. Link mode makes it unsafe once the new cluster starts, and swap can make it unsafe during the upgrade. In every mode, writes made after cutover exist only on the new cluster.
+
+## Related Reading
+
+- [Supabase Declarative Schemas 2.0: A Safe Migration Workflow](/blog/supabase-declarative-schemas-pg-delta)
+- [The Double-Booked Seat: Fixing a Booking Race Condition in Postgres](/blog/double-booked-seat-booking-race-condition)
+- [Node.js 26 Is Now LTS: A SaaS Production Upgrade Plan](/blog/nodejs-26-saas-production-upgrade)
+
+## Next Step
+
+A team with a small database, few extensions and a tested restore can run this plan internally. Outside help makes sense when ownership is unclear, recovery has never been tested, or downtime affects contracts. Bring the pre-flight query output, your extension list and one measured restore time to a [production-readiness review](/services/production-readiness-upgrade).
