@@ -1,0 +1,134 @@
+---
+title: "How to Rescue an Unfinished SaaS Project: Access, Assessment and a Staged Plan"
+metaTitle: "How to Rescue an Unfinished SaaS Project"
+description: "How to rescue an unfinished SaaS project: recover accounts, rotate secrets, find what really works, decide what to keep, then finish in safe stages."
+primaryKeyword: "rescue unfinished SaaS project"
+date: "2026-11-30"
+updated: "2026-11-30"
+author: "Somanath Khadanga"
+readTime: "7 min read"
+category: "Production Readiness"
+tags:
+  - rescue unfinished SaaS project
+  - project takeover
+  - code handover
+  - production readiness
+  - SaaS recovery plan
+shareImage: "/images/blog/rescue-unfinished-saas-project.png"
+relatedService: "/services/production-readiness-upgrade"
+faq:
+  - question: "Should a new developer start by finishing the missing features?"
+    answer: "No. First recover every account, rotate the secrets the previous team could see, and prove the product builds and deploys from a clean checkout. New features on top of a product nobody can deploy only add to the unknowns."
+  - question: "How do I know if the unfinished code is worth keeping?"
+    answer: "Judge it part by part, not as a whole. Keep the parts that work end to end and have a sound data model, fix the parts that are close, and replace only the parts that are wrong at the foundation."
+---
+
+![A bridge over a gap beside a worker's toolbox, a ring of keys and a checklist on a clipboard, showing the steps to rescue an unfinished SaaS project](/images/blog/rescue-unfinished-saas-project.png)
+
+The developer stopped replying. Or the agency finished its budget, not the product. Either way, you now own a SaaS product that is half built, and nobody can tell you exactly which half.
+
+The natural reaction is to hire someone and ask them to "finish it". That skips the step that decides whether finishing is even possible. This guide covers how to rescue an unfinished SaaS project in order: recover access, find out what you actually have, decide what to keep, and then finish it in stages that are safe to stop at.
+
+## Recover Access Before Anyone Touches the Code
+
+You cannot fix what you cannot log in to. Before any assessment, list every account the product depends on and who holds each one:
+
+- the domain registrar and DNS;
+- hosting, the database and file storage;
+- the source code repository;
+- the payment provider;
+- email sending, error tracking and analytics;
+- app store accounts and any paid outside APIs.
+
+The goal is simple: each of these should sit in an account your company controls, with at least two people from your side able to sign in.
+
+The domain is the one that hurts most when it is wrong. ICANN's guidance for domain holders explains that the transfer code (Auth-Code) exists to [identify the domain name holder, called the registrant](https://www.icann.org/resources/pages/name-holder-faqs-2017-10-10-en), and that moving a domain to a new registrant is done through the current registrar. A common mistake is a domain registered in a freelancer's personal name. Check the registrant, not just who pays the renewal.
+
+For code on GitHub, moving the repository into your organization is usually straightforward, but read the details. GitHub's documentation notes that after a transfer, [the original owner is added as a collaborator](https://docs.github.com/en/repositories/creating-and-managing-repositories/transferring-a-repository), and that webhooks, secrets and deploy keys stay associated with the repository. So a transfer alone does not remove the old team's access. Review collaborators, webhooks and deploy keys straight after.
+
+### Rotate every secret the previous team could see
+
+Assume every API key, database password and signing secret the old team handled is still in someone's notes. Replace them, one at a time, and confirm the product still works after each change.
+
+Deleting a key from the code is not enough. GitHub's guide to removing sensitive data says that when a secret has been committed, [the first step is to revoke or rotate it](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository), because once it is rotated it can no longer be used. Rewriting history is a later, optional clean-up.
+
+Rotating also teaches you something. If nobody can say which service uses a key, you have found your first gap in the documentation.
+
+## Find Out What You Actually Have
+
+An unfinished product usually looks more finished than it is. Screens are the fastest part to build, so a demo can look nearly complete while the parts behind it are missing.
+
+**Scenario** (illustrative, not a real project): a founder is told the product is "about 80% done". The dashboard looks right. On inspection, sign-up works, but payments are a placeholder button, the invoice page reads from sample data, and there is no way to deploy except from one laptop. Measured by working paths a customer can complete, the product is much less than 80% done.
+
+To avoid that surprise, the assessment should answer five questions:
+
+1. **Does it build from a clean checkout?** A new developer clones the repository, follows the written steps and gets it running. If that takes days of guessing, record it.
+2. **Can it be deployed by someone other than the original developer?** If the only deploy path is one person's machine, the product is not under your control yet.
+3. **Which customer paths work end to end?** Sign up, pay, do the core job, get a result. Mark each one as working, partly working or only a screen.
+4. **Is the data model sound?** Look for missing constraints, data that should be linked but is not, and real customer data mixed with test data.
+5. **What is already in production?** If real users or payments exist, every later change has to protect them.
+
+Our guide to [what a SaaS technical audit includes](/blog/saas-technical-audit-what-it-includes) goes deeper on the review itself. For a rescue, these five questions are the minimum before anyone writes new code.
+
+## Decide What to Keep, Fix or Replace
+
+Do not judge the codebase as a whole. Judge it part by part, because most unfinished products are a mix.
+
+| Part of the product | Keep | Fix | Replace |
+| --- | --- | --- | --- |
+| What it looks like | Works end to end, has a sound data model | Works, but untested or fragile | Built on the wrong data model or unsafe foundations |
+| What you do next | Add tests around it and move on | Repair it in place, in small steps | Rebuild that part beside the old one |
+
+This table is **qualitative**: it describes how to decide, not how long each choice takes.
+
+The data model usually decides the outcome. Screens can be rebuilt quickly. A schema that cannot represent your business correctly forces changes everywhere it is used.
+
+When one part needs replacing, replace that part, not the whole product. Martin Fowler's [strangler fig application](https://martinfowler.com/bliki/StranglerFigApplication.html) describes growing a new system around an old one until the old part can be switched off. Our [rebuild or repair guide](/blog/rebuild-or-repair-your-saas) covers when a full rebuild is actually the right call, which is less often than it feels on a bad week.
+
+## Settle Ownership in Writing
+
+Having the code in your repository is not the same as owning it. Who owns the code written so far depends on the contract with the previous developer or agency, and on the law where you both work.
+
+Before investing more money, confirm in writing that the work done so far belongs to your company, that you have the right to change and reuse it, and that any outside templates or paid components are licensed to you. If the agreement is unclear or missing, ask a lawyer. This is a legal question, not a technical one.
+
+Our guide to [freelancer vs agency for SaaS development](/blog/freelancer-vs-agency-saas-development) covers how to set this up correctly from the start next time.
+
+## A Staged Recovery Plan
+
+Once access, assessment and ownership are settled, finish the product in stages. Each stage should leave the product in a better state than before, so you can pause between them without losing ground.
+
+1. **Secure it.** Every account in your control, every secret rotated, old access removed, a backup taken and a restore tested.
+2. **Make it run.** A clean build from written steps, a separate staging environment, and a deploy anyone on the team can run and roll back.
+3. **Finish one path.** Pick the single customer path that earns money, usually sign-up to first payment, and make it work end to end with tests.
+4. **Watch it.** Add error tracking and alerts on that path before real users arrive. Our [minimum viable observability guide](/blog/minimum-viable-observability-saas) covers a starting point.
+5. **Widen.** Finish the remaining paths one at a time, keeping, fixing or replacing each part as decided above.
+
+Teams often want to start at stage 5, because that is where visible progress is. It comes last because the first four stages make every later change safe and cheap to undo.
+
+The rule I would hold any rescue to: **recover access and prove the product builds and deploys before writing a single new feature.**
+
+## When to Do It Yourself and When to Get Help
+
+A founder with a technical co-founder or a senior developer on the team can run most of this in house. The access inventory and secret rotation in particular are work you should own yourself, because they are about control of your business.
+
+Outside help makes sense when nobody on your side can judge the code, when the previous team left without notes, or when real customers or payments are already in production and a mistake would reach them. Ask any developer you consider for their plan for the first two weeks. If it starts with new features, keep looking.
+
+## Frequently Asked Questions
+
+### Should a new developer start by finishing the missing features?
+
+No. First recover every account, rotate the secrets the previous team could see, and prove the product builds and deploys from a clean checkout. New features on top of a product nobody can deploy only add to the unknowns.
+
+### How do I know if the unfinished code is worth keeping?
+
+Judge it part by part, not as a whole. Keep the parts that work end to end and have a sound data model, fix the parts that are close, and replace only the parts that are wrong at the foundation. The data model is usually the deciding factor.
+
+## Related Reading
+
+- [Should You Rebuild or Repair Your SaaS?](/blog/rebuild-or-repair-your-saas)
+- [What a SaaS Technical Audit Includes](/blog/saas-technical-audit-what-it-includes)
+- [5 Signs Your MVP Is Not Production-Ready](/blog/5-signs-your-mvp-is-not-production-ready)
+
+## Next Step
+
+If you have inherited an unfinished SaaS product, start with the account list above and fill in who holds each one today. Add repository access and one sentence on what the product must do for its first paying customer. With that, the [SaaS MVP audit](/saas-mvp-audit) can tell you what to keep, fix or replace, and the [production readiness upgrade](/services/production-readiness-upgrade) covers the staged recovery work when you want it done for you.

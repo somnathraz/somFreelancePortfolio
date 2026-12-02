@@ -1,8 +1,9 @@
 ---
 title: 'OpenAI on AWS Bedrock: The AI SaaS Provider Landscape Just Shifted'
-metaTitle: 'OpenAI on AWS Bedrock: AI SaaS Provider Guide'
-description: 'OpenAI ended Microsoft exclusivity. GPT-5.5 and Codex are now on AWS Bedrock alongside Claude. What changed, when Bedrock makes sense, and what to ignore.'
+metaTitle: 'OpenAI on AWS Bedrock: GPT-5.5, GPT-5.4 and Codex'
+description: 'GPT-5.5, GPT-5.4 and Codex are generally available on Amazon Bedrock at OpenAI list prices. When Bedrock beats the direct API or a gateway.'
 date: '2026-05-05'
+author: Somanath Khadanga
 readTime: 9 min read
 category: AI SaaS
 tags:
@@ -11,21 +12,22 @@ tags:
   - AWS
   - Bedrock
   - AI SaaS
-  - Infrastructure
   - Anthropic
-shareImage: /images/blog/OpenAI on AWS Bedrock.png
+shareImage: /images/blog/openai-aws-bedrock-ai-saas-provider-shift.png
 primaryKeyword: OpenAI AWS Bedrock AI SaaS
 relatedService: /services/ai-saas-development
-updated: '2026-10-27'
+updated: '2026-12-01'
 ---
 
-import { Sparkles, Workflow, Compass, Network, KeyRound, Wrench, Target, Bot } from "lucide-react"
+![OpenAI on AWS Bedrock — AI SaaS provider landscape shift](/images/blog/openai-aws-bedrock-ai-saas-provider-shift.png)
 
-![OpenAI on AWS Bedrock — AI SaaS provider landscape shift](/images/blog/OpenAI%20on%20AWS%20Bedrock.png)
+import { Sparkles, Workflow, Compass, Network, KeyRound, Wrench, Target, Bot } from "lucide-react"
 
 The AI provider landscape changed twice in one week.
 
 On **April 28**, OpenAI ended its exclusivity arrangement with Microsoft and announced expanded availability on AWS. On **May 4**, AWS made it concrete: GPT-5.5 and GPT-5.4 are now available through **Amazon Bedrock** in limited preview, **Codex** is on Bedrock as a CLI, desktop app, and VS Code extension, and a new **Bedrock Managed Agents** product wraps OpenAI's frontier models with AWS infrastructure for production agent workflows.
+
+**Update (December 2026):** the preview is over. AWS made [GPT-5.5, GPT-5.4 and Codex generally available on Amazon Bedrock](https://aws.amazon.com/about-aws/whats-new/2026/06/amazon-bedrock-openai-models-codex-generally-available/) on June 1, 2026, with pricing that matches OpenAI's first-party rates and usage that counts toward existing AWS commitments. The models are served through the Responses API, and AWS added [US East (N. Virginia)](https://aws.amazon.com/about-aws/whats-new/2026/06/openai-gpt-us-east-virginia-amazon/) on June 11. The decision framework below still applies; the "wait for GA" advice no longer does.
 
 That's the news cycle. Here's the founder version: if you've been building an AI SaaS on the assumption that "OpenAI = Azure" and "Anthropic = AWS" — those defaults no longer hold. Both frontier providers now sit on AWS. Both also sit elsewhere. Your provider decisions just got more interesting and harder.
 
@@ -52,11 +54,11 @@ This post is about how to think through that, not which "winner" to pick.
 
 Three things, in plain language:
 
-1. **OpenAI models on Amazon Bedrock (Limited preview).** GPT-5.5 and GPT-5.4 — OpenAI's frontier models — are now callable through the Bedrock API with the same patterns you'd use for Anthropic Claude or Meta Llama. Same IAM auth, same VPC endpoints, same CloudWatch metrics, same Bedrock pricing model.
-2. **Codex on Amazon Bedrock (Limited preview).** OpenAI's coding agent — the same one that ships as `codex` CLI, a Codex desktop app, and a VS Code extension — can now run against Bedrock-hosted OpenAI models. For teams already inside an AWS environment, this means coding-agent traffic stays inside your AWS account boundary instead of going to a separate OpenAI account.
-3. **Amazon Bedrock Managed Agents (Limited preview).** A new managed service that wraps OpenAI frontier models in AWS-hosted agent infrastructure. Memory, tool use, retrieval, evaluation — all the agent plumbing — managed by AWS instead of built by you.
+1. **OpenAI models on Amazon Bedrock (generally available since June 1, 2026).** GPT-5.5 and GPT-5.4 — OpenAI's frontier models — are callable inside your AWS account with the same IAM auth, VPC endpoints and CloudWatch metrics you'd use for Anthropic Claude or Meta Llama. On Bedrock they are exposed through the Responses API (with tool calling and streaming), and pricing matches OpenAI's first-party rates.
+2. **Codex on Amazon Bedrock (generally available since June 1, 2026).** OpenAI's coding agent — the Codex app, the `codex` CLI, and IDE integrations for VS Code, JetBrains and Xcode — can run against Bedrock-hosted OpenAI models. For teams already inside an AWS environment, this means coding-agent traffic stays inside your AWS account boundary instead of going to a separate OpenAI account.
+3. **Amazon Bedrock Managed Agents (announced as a limited preview).** A new managed service that wraps OpenAI frontier models in AWS-hosted agent infrastructure. Memory, tool use, retrieval, evaluation — all the agent plumbing — managed by AWS instead of built by you.
 
-All three are limited preview. Most teams won't have access on day one. The mid-term direction is clear: AWS becomes a place where you can use any major frontier model under one billing relationship, one IAM model, and one set of compliance certifications.
+All three launched as limited previews in May. The model access and Codex reached general availability on June 1; check the AWS console for the current status of Managed Agents before planning around it. The direction is clear: AWS becomes a place where you can use any major frontier model under one billing relationship, one IAM model, and one set of compliance certifications.
 
 ---
 
@@ -75,7 +77,7 @@ Bedrock now collapses that picture. Both OpenAI and Anthropic models live behind
 
 That sounds like a clean win, and for new builds it largely is. For **existing** SaaS apps, the calculation is more nuanced. The cost of changing your stack is real, and the benefit of "now I can switch" is mostly latent until you actually need to switch.
 
-If your SaaS is already running on OpenAI direct API or Anthropic direct API and it's working, the right answer this week is probably: don't move yet. Watch for general availability, watch for pricing parity, then revisit.
+If your SaaS is already running on OpenAI direct API or Anthropic direct API and it's working, the right answer is still probably: don't move without a reason. General availability and list-price parity have both arrived, so the remaining questions are latency, procurement, data boundaries and whether you will actually use more than one provider.
 
 If you're picking a stack for a new product right now, that's where this changes things.
 
@@ -87,13 +89,13 @@ Here's how I'd map it out today:
 
 | Provider | Direct API | AWS Bedrock | Azure | Google Vertex | Self-host |
 |---|---|---|---|---|---|
-| **OpenAI (GPT-5.x, Codex)** | ✅ | 🟡 limited preview | ✅ Azure OpenAI | — | — |
+| **OpenAI (GPT-5.x, Codex)** | ✅ | ✅ (GA June 2026) | ✅ Azure OpenAI | — | — |
 | **Anthropic (Claude)** | ✅ | ✅ | — | ✅ | — |
 | **Google Gemini** | ✅ | — | — | ✅ | — |
 | **Meta Llama** | — | ✅ | ✅ | ✅ | ✅ |
 | **Mistral / Cohere / others** | ✅ each | ✅ Bedrock | varies | varies | varies |
 
-The headline: **AWS Bedrock is now the only managed surface that hosts both OpenAI and Anthropic frontier models**. Direct API from each provider is still the cheapest and lowest-latency path, but Bedrock is the only "neutral ground" for multi-provider architectures.
+The headline: **AWS Bedrock is now the only managed surface that hosts both OpenAI and Anthropic frontier models**. Since June, OpenAI token prices on Bedrock match the direct API, so the cost gap is now about networking, logging and operations rather than the rate card. Direct API is still the lowest-latency path, but Bedrock is the only managed "neutral ground" for multi-provider architectures.
 
 Anthropic's relationship with AWS is also worth flagging. In April, Amazon committed to investing **up to $25B more** in Anthropic, and Anthropic pledged **$100B in cloud spending** to AWS over time. That alignment isn't going away. Bedrock's bias toward Anthropic models — better region coverage, deeper integrations, longer-running availability — is structural.
 
@@ -112,7 +114,7 @@ If you're building or scaling an AI SaaS product, here are the actual questions 
 
 ### 1. Direct API or Bedrock?
 
-**Direct API wins on:** lowest latency, lowest per-token cost, fastest access to new models (Bedrock typically lags by weeks to months on new model releases), simpler SDKs.
+**Direct API wins on:** lowest latency, no AWS networking or logging overhead, fastest access to new models (Bedrock typically lags by weeks to months on new model releases), simpler SDKs.
 
 **Bedrock wins on:** unified billing under your AWS account, IAM-based auth (no API keys to manage), VPC isolation, CloudWatch monitoring out of the box, easier procurement for enterprise customers (your buyer doesn't have to onboard OpenAI as a separate vendor), shared infrastructure with the rest of your AWS workload.
 
@@ -165,17 +167,17 @@ A few things the news cycle is pushing that I'd push back on:
 
 **Don't migrate a working stack just because Bedrock has OpenAI now.** If your SaaS already runs on OpenAI direct API and your billing, latency, and customer compliance are all fine, the cost of moving to Bedrock is real and the benefit is largely "future optionality." Migrate when you have a concrete reason to.
 
-**Don't bet on Codex on Bedrock for production yet.** Codex CLI is a developer-experience tool, not a customer-facing API. The Bedrock version is limited preview. Use it for your own engineering workflow if you want, but don't build customer features that depend on it being generally available on a particular timeline.
+**Don't build customer features on Codex.** Codex on Bedrock is generally available now, but it is a developer-experience tool — app, CLI and IDE integrations — not a customer-facing API. Use it for your own engineering workflow; build product features on the models themselves.
 
 **Don't go multi-provider before you have one provider working well.** Multi-provider abstractions are expensive to maintain and easy to over-engineer. Ship the single-provider version first. Add the abstraction the first time you have a real reason to switch — and not before.
 
-**Don't trust pricing comparisons that don't include egress and gateway costs.** Bedrock's per-token pricing isn't the full picture. Your AWS networking costs, log storage costs, and Bedrock-specific markups all factor in. The honest comparison is your monthly AWS bill before vs after, not the rate card.
+**Don't trust pricing comparisons that don't include egress and gateway costs.** Matching per-token prices aren't the full picture. Your AWS networking costs, log storage costs and any provisioned-capacity choices all factor in. The honest comparison is your monthly AWS bill before vs after, not the rate card.
 
 ---
 
 ## The Bigger Picture
 
-Two patterns are clear from this week's announcements:
+Two patterns are clear from the May announcements:
 
 1. **The frontier-model business is consolidating around three hyperscalers** — AWS, Azure, GCP — even while staying nominally multi-provider. The economic gravity is pulling everything toward managed surfaces. If you've been holding off on cloud commitments to "stay neutral," that's getting harder.
 2. **Cloud-provider lock-in for AI SaaS is becoming structural.** Once your AI traffic, your auth, your monitoring, and your customer's data residency commitments all live inside one AWS account, switching is no longer a code change. It's a compliance change.
@@ -201,11 +203,11 @@ Those questions matter more than the model picker. They're also exactly the kind
 
 ### Is OpenAI available on AWS Bedrock?
 
-Yes, as of May 2026 — GPT-5.5 and GPT-5.4 are available through Amazon Bedrock in limited preview. Codex is also on Bedrock as a CLI, desktop app, and VS Code extension. General availability hasn't been confirmed yet, so production builds should plan for a waiting period.
+Yes. GPT-5.5, GPT-5.4 and Codex have been generally available on Amazon Bedrock since June 1, 2026, after a limited preview that started in May. The models are served through the Responses API, and Codex is available as an app, a CLI and IDE integrations. Check the Bedrock region list for where each model runs.
 
 ### Is AWS Bedrock cheaper than using the OpenAI API directly?
 
-Not necessarily. Bedrock adds its own markup on top of the provider's base rate, plus you pay for AWS networking, CloudWatch logging, and Bedrock-specific costs. Direct API is usually cheaper for pure token cost. Bedrock's value is in the operational layer — unified billing, IAM auth, VPC isolation, compliance — not in per-token savings.
+Not on tokens. AWS says Bedrock pricing for the OpenAI models matches OpenAI's first-party rates, and usage counts toward existing AWS commitments. You still pay for AWS networking and CloudWatch logging, so the total can be slightly higher. Bedrock's value is in the operational layer — unified billing, IAM auth, VPC isolation, compliance — not in per-token savings.
 
 ### Can I use both OpenAI and Anthropic Claude on the same Bedrock account?
 
@@ -217,7 +219,7 @@ Not currently. The models announced are GPT-5.5 and GPT-5.4, which are OpenAI's 
 
 ### How does OpenAI on Bedrock compare to Azure OpenAI Service?
 
-Azure OpenAI has been available since 2023 and has broader model coverage and more enterprise deployment options. Bedrock's OpenAI offering is newer and in limited preview. If you're already on Azure or have an existing Azure OpenAI deployment, there's no reason to move. If you're already AWS-native, Bedrock is now a viable alternative to keep your AI traffic inside the same cloud account.
+Azure OpenAI has been available since 2023 and has broader model coverage and more enterprise deployment options. Bedrock's OpenAI offering is newer and reached general availability in June 2026. If you're already on Azure or have an existing Azure OpenAI deployment, there's no reason to move. If you're already AWS-native, Bedrock is now a viable alternative to keep your AI traffic inside the same cloud account.
 
 ---
 
@@ -225,10 +227,18 @@ Azure OpenAI has been available since 2023 and has broader model coverage and mo
 
 OpenAI on Bedrock is a real shift. It changes what's possible, especially for B2B SaaS selling into enterprise. It doesn't change what's necessary for most existing AI SaaS apps that are already shipping.
 
-The right move this week is mostly "watch and read." The right move in three months — when limited preview turns into general availability, when pricing settles, when the integrations mature — will be more concrete.
+That "watch and read" phase is over: the models and Codex are generally available and priced like the direct API. The question is no longer whether Bedrock is ready, but whether its operational trade-offs fit your product.
 
 If you're earlier in the journey and you haven't picked your provider yet, this is the moment to think harder about it than usual. The default of "use OpenAI direct" or "use Anthropic direct" is still defensible. But the calculus around Bedrock and AI gateways is shifting fast enough that the answer that was right last quarter may not be right next quarter.
 
 Posts like [Which AI Features Are Actually Worth Building in a SaaS Product Right Now](/blog/which-ai-features-are-worth-building-in-saas) cover the feature side of this question — what to build. This post covers the infrastructure side — where to build it. They go together.
+
+## Related Reading
+
+- [GPT-6 Sol and Luna for SaaS: Route Workloads, Don't Replace Everything](/blog/gpt-6-sol-luna-saas-model-routing) — decide which workloads deserve a newer model instead of switching everything at once.
+- [Regional AI Inference: What SaaS Teams Must Check Before Promising Data Residency](/blog/regional-ai-inference-data-residency-saas) — verify where prompts are processed and stored before making customer promises.
+- [Agent Builder Is Winding Down: Make Your AI SaaS Portable](/blog/openai-agent-builder-sunset-ai-saas-portability) — keep provider-specific features from becoming a migration trap.
+
+## Next Step
 
 If you'd rather have a single call to figure out what your specific SaaS actually needs first — direct API, Bedrock, or AI gateway — that's exactly what [AI SaaS Development](/services/ai-saas-development) covers, and [a 20-minute strategy call](/book) is usually enough to sort the first few decisions.

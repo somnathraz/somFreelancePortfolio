@@ -4,7 +4,7 @@ metaTitle: "Claude Sonnet 4.5 Retirement: Migrate Before November 30"
 description: "Claude Sonnet 4.5 is retired on November 30, 2026. Find every call, fix the 400 errors in Sonnet 5.5, re-budget tokens, test, and roll out safely."
 primaryKeyword: "claude sonnet 4.5 retirement"
 date: "2026-11-20"
-updated: "2026-11-20"
+updated: "2026-11-26"
 author: "Somanath Khadanga"
 readTime: "10 min read"
 category: "AI SaaS"
@@ -162,6 +162,26 @@ Before the cutoff, rollback is simple: point the config value back at `claude-so
 After November 30, that rollback target is gone on Anthropic-operated platforms. Rolling back to an older deployment that still names Sonnet 4.5 brings back failing requests, not the old behaviour. If you need a fallback model after the cutoff, pick another active model, such as `claude-sonnet-4-6` (listed as active, not retiring sooner than February 17, 2027), and run the same contract tests on it now. Sonnet 4.6 also rejects assistant prefill, and API version `2026-10-21` rejects sampling parameters on every model, so it is not a way around most of the request changes.
 
 Any fallback chain that lists Sonnet 4.5 as a backup needs the same fix before the date.
+
+## Next on the list: Claude Opus 4.5 retires January 22, 2027
+
+*Added November 26, 2026.* On November 23, Anthropic notified developers that Claude Opus 4.5 is deprecated. The [deprecations page](https://platform.claude.com/docs/en/about-claude/model-deprecations) lists `claude-opus-4-5-20251101` for retirement on **January 22, 2027**, with `claude-opus-5-5` as the recommended replacement. The retirement also covers `claude-opus-4-5`, the same model's ID without a date. As with Sonnet 4.5, the date applies to Anthropic-operated platforms; check Bedrock and Google-managed Google Cloud separately.
+
+If you are already doing the Sonnet work, fold Opus 4.5 into the same inventory now rather than running a second project in January:
+
+```bash
+git grep -nE "claude-opus-4-5|claude-opus-4\.5|opus-4-5" -- . ':!*.lock'
+```
+
+Most of the request changes are the same ones covered above. The [Claude Opus 5.5 migration guide](https://platform.claude.com/docs/en/models/opus-5-5/migration-guide#migrating-from-claude-opus-45) says a request to `claude-opus-5-5` must not send thinking budgets or `thinking: {"type": "disabled"}`, `temperature`, `top_p`, `top_k`, assistant prefill, or forced `tool_choice`. Each of these returns a 400 error. For code coming from Opus 4.5, the guide also lists:
+
+- move from `client.beta.messages.create()` to `client.messages.create()`, and drop the `effort-2025-11-24`, `fine-grained-tool-streaming-2025-05-14` and `interleaved-thinking-2025-05-14` beta headers;
+- change `output_format` to `output_config.format` for structured outputs;
+- parse tool call `input` with a standard JSON parser, because string escaping can differ;
+- set `effort` explicitly (the default is `medium`), and re-baseline cost and latency, because thinking always runs and thinking tokens are billed as output;
+- plan capacity separately if you have a Priority Tier commitment, which Opus 5.5 does not support.
+
+The guide lists Opus 5.5 at $4 / $20 per million input / output tokens. More thinking can still raise the cost per request, so compare real bills from your test runs rather than list prices. Do not use Opus 4.5 as the post-November-30 fallback for Sonnet 4.5: it has its own end date.
 
 ## Frequently Asked Questions
 

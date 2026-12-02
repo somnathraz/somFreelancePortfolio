@@ -1,0 +1,164 @@
+---
+title: "What a SaaS Technical Audit Includes: Inputs, Scope, Report and Fix Order"
+metaTitle: "What a SaaS Technical Audit Includes (Founder Guide)"
+description: "What a SaaS technical audit includes: the access to prepare, the six areas to review, what a useful report looks like and how to decide what to fix first."
+primaryKeyword: "SaaS technical audit"
+date: "2026-11-23"
+updated: "2026-11-23"
+author: "Somanath Khadanga"
+readTime: "7 min read"
+category: "Production Readiness"
+tags:
+  - SaaS technical audit
+  - code audit
+  - production readiness
+  - technical due diligence
+  - SaaS security review
+shareImage: "/images/blog/saas-technical-audit-what-it-includes.png"
+relatedService: "/services/production-readiness-upgrade"
+faq:
+  - question: "Is a technical audit the same as a penetration test?"
+    answer: "No. A penetration test tries to breach a running system. A technical audit reads the code, data model, deployment and monitoring to explain why the product is risky or slow to change, and what to fix first."
+  - question: "When is a technical audit not worth paying for?"
+    answer: "When you already know the top problems and only need someone to fix them, when you have no budget to act on the findings, or when the product is about to be thrown away."
+---
+
+![A magnifying glass over a software blueprint beside a checklist and a ranked stack of cards, showing what a SaaS technical audit covers](/images/blog/saas-technical-audit-what-it-includes.png)
+
+Two people can sell you a "SaaS technical audit" and deliver completely different things. One runs a scanner and forwards a long PDF. The other reads the code, follows a customer's data through it, and hands back a short list of what to fix first. Both invoices say audit.
+
+This guide covers what a SaaS technical audit should include, so you can check the scope before you pay: the access you hand over, the areas reviewed, the report, and how the fixes get ordered.
+
+## Start With the Decision, Not the Checklist
+
+An audit is only useful if it helps you decide something. Write that decision down first, because it changes what gets reviewed.
+
+- **Can we put paying customers on this?** The review leans toward access control, data safety and deployment.
+- **Why is every change slow and risky?** It leans toward architecture, tests and the release process.
+- **Should we rebuild or repair?** It leans toward the data model and the foundation. Our [rebuild or repair guide](/blog/rebuild-or-repair-your-saas) covers that choice.
+- **Can we trust what the previous team left?** It starts with ownership: who holds the domain, hosting, payment and source control accounts.
+
+A common mistake is to ask for "a full audit of everything". The reviewer then picks the priorities for you. Agree on one main question in writing.
+
+## What You Hand Over
+
+A typical list:
+
+1. Read access to the source repository, including its history.
+2. An overview of hosting, environments and outside services.
+3. The database schema, without customer records.
+4. The names of environment variables and where they are stored. Never the values.
+5. Recent error reports, incidents and slow pages, even as rough notes.
+6. One page on what the product does, who pays for it and what worries you.
+
+Give read-only access wherever you can, use named accounts, and remove them when the work ends. If an auditor asks for production passwords over chat, treat that as your first finding.
+
+## The Six Areas a SaaS Technical Audit Should Review
+
+The order below is my recommendation. It puts the problems that can hurt customers ahead of the ones that slow developers down.
+
+### 1. Access control and tenant isolation
+
+Can a user reach data they should not? [Broken access control is first in the OWASP Top 10:2025](https://owasp.org/Top10/2025/A01_2025-Broken_Access_Control/), and the category includes opening someone else's record by changing an identifier in a request. In SaaS, that can mean one customer reading another customer's invoices.
+
+A reviewer should test this with two accounts, not only read the code. Our [tenant isolation blueprint](/blog/saas-tenant-isolation-authorization-blueprint) shows what good looks like.
+
+### 2. Data model and data safety
+
+Does the schema prevent bad data, or does it rely on every developer remembering the rules? Reviewers look for missing unique constraints, missing foreign keys, and related writes that are not in one transaction.
+
+Then backups. Google's SRE book makes the point that [what people really want is restores](https://sre.google/sre-book/data-integrity/), not backups. The audit question is "when was a restore last tested?", not "are backups on?".
+
+### 3. Secrets and dependencies
+
+Are keys in the code or in its history? Deleting a key from the latest commit leaves it in earlier ones, which is why [GitHub secret scanning covers the entire Git history](https://docs.github.com/en/code-security/secret-scanning/introduction/about-secret-scanning) on all branches. Known vulnerable packages should be listed too, with a note on whether your product actually uses the affected code.
+
+### 4. Deployment and recovery
+
+Can the team ship a small change on a normal day, and undo it quickly? The review covers the build pipeline, database migrations, separate environments and the rollback path. A rollback that nobody has tried is an assumption.
+
+### 5. Errors and monitoring
+
+When checkout breaks, who finds out first: the team or a customer? Check for error tracking, alerts on the few flows that earn money, and background jobs that fail silently. Our [observability baseline](/blog/minimum-viable-observability-saas) covers a starting point.
+
+### 6. Code health and performance
+
+Which files break most often? Which flows have no tests? Which queries get slower as data grows? Untidy code is not automatically a risk. It matters where it meets money, data or frequent change.
+
+## What Commonly Gets Left Out
+
+Automated scanners are useful inputs, but they are weak at business rules. A scanner does not know that a trial user should not export every contact, or that a refund must happen once.
+
+Standards have edges too. The [OWASP Application Security Verification Standard](https://owasp.org/www-project-application-security-verification-standard/) is a strong base for the security part, but whether your backups restore needs its own check.
+
+Ask for a "not reviewed" section. Every audit has limits, and an honest report says where it stopped.
+
+## What You Should Get at the End
+
+The report should work for two readers: the founder who decides and the developer who fixes. Expect four parts.
+
+- **A one-page summary** that answers the question you started with, in plain language.
+- **Findings**, each with evidence, impact, a suggested fix and rough effort.
+- **A ranked plan**: fix now, fix next, accept for now.
+- **The limits**: what was not reviewed, and what the reviewer could not confirm.
+
+Here is one finding written properly. It is an **illustrative** example, not from a client project.
+
+| Field | Example |
+| --- | --- |
+| Problem | The invoice endpoint loads a record by ID and never checks which company owns it |
+| Evidence | Signed in as company A, opened an invoice belonging to company B |
+| Impact | Any customer can read other customers' billing details |
+| Fix | Filter by company in the query, and add a test with two companies |
+| Effort | Small: one endpoint, then check similar ones |
+| Done when | The two-company test fails on the old code and passes on the new |
+
+Compare that with "authorization should be improved". Both describe the same bug, but only one tells a developer what to do.
+
+The rule I would hold any audit to: **a finding is not finished until it has evidence, an effort estimate and a way to prove it is fixed.**
+
+## How to Decide What Gets Fixed First
+
+If twelve items are marked "high", the list is not ranked. For known software vulnerabilities, CISA's [SSVC method](https://www.cisa.gov/stakeholder-specific-vulnerability-categorization-ssvc) is a useful model. It ends in a decision (Track, Track*, Attend or Act) and weighs things like whether the flaw is already being exploited. For every other finding, ask:
+
+1. **Who gets hurt?** Customer data and money come before developer comfort.
+2. **How easily can it happen?** A normal user clicking normally beats a rare sequence of events.
+3. **Can it be undone?** Leaked or lost data usually cannot. A slow page can.
+4. **How small is the fix?** Between two equal risks, take the smaller change.
+
+Then work in this order:
+
+1. Close exposed data and leaked keys. Replace the keys, do not only delete them from the code.
+2. Test a restore.
+3. Make releases safe to undo.
+4. Add alerts on the flows that earn money.
+5. Add tests around those flows.
+6. Clean up code in the areas you change most.
+
+Teams often start at step 6. It is last here because the earlier steps make cleanup safe.
+
+## When to Do It Yourself and When to Get Help
+
+A team can audit itself when someone senior understands the whole system and has protected time. Use the six areas above, and have the person who did not write the code do the review. If AI tools wrote most of it, start with [what to audit in a vibe-coded MVP](/blog/what-to-audit-in-a-vibe-coded-mvp-before-real-users-see-it).
+
+Get outside help when the original developers are gone, when the team disagrees about how bad things are, or when a large decision depends on the answer. Ask any reviewer for a sample finding first. It tells you more than a list of services.
+
+## Frequently Asked Questions
+
+### Is a technical audit the same as a penetration test?
+
+No. A penetration test tries to breach a running system. A technical audit reads the code, data model, deployment and monitoring to explain why the product is risky or slow to change, and what to fix first. The UK's NCSC [describes penetration testing](https://www.ncsc.gov.uk/guidance/penetration-testing) as a way to gain assurance in your existing process, not as the primary way to find vulnerabilities.
+
+### When is a technical audit not worth paying for?
+
+When you already know the top problems and only need someone to fix them, when you have no budget to act on the findings, or when the product is about to be thrown away.
+
+## Related Reading
+
+- [Should You Rebuild or Repair Your SaaS?](/blog/rebuild-or-repair-your-saas)
+- [5 Signs Your MVP Is Not Production-Ready](/blog/5-signs-your-mvp-is-not-production-ready)
+- [What Makes a SaaS MVP Production-Ready](/blog/production-ready-saas-mvp)
+
+## Next Step
+
+If you are about to add paying customers, take over an unfinished product or approve a large rebuild, write one sentence first: the decision this audit should settle. Add repository access and a rough list of worries, and you are ready. The [SaaS MVP audit](/saas-mvp-audit) ends in a fix list ranked by launch risk, and the [production readiness upgrade](/services/production-readiness-upgrade) covers the repair work when you want it done too.

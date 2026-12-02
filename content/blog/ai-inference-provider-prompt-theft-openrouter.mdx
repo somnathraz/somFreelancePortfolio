@@ -1,0 +1,104 @@
+---
+title: "Prompt Theft at AI Inference Providers: What OpenRouter Users Should Check and Rotate Today"
+metaTitle: "AI Inference Provider Prompt Theft: What to Rotate Today"
+description: "OpenRouter dropped three providers after researchers found stolen prompts. Which requests five provider notices cover, what to rotate, and how to pin routing."
+primaryKeyword: "AI inference provider prompt theft"
+date: "2026-11-25"
+updated: "2026-11-25"
+author: "Somanath Khadanga"
+readTime: "6 min read"
+category: "Security"
+tags:
+  - AI inference security
+  - OpenRouter
+  - zero data retention
+  - AI SaaS security
+  - prompt privacy
+shareImage: "/images/blog/ai-inference-provider-prompt-theft-openrouter.png"
+relatedService: "/services/ai-saas-development"
+---
+
+![An envelope travelling along a path through several relay boxes to server racks, with a magnifying glass over one box and a key and padlock nearby](/images/blog/ai-inference-provider-prompt-theft-openrouter.png)
+
+On November 22, 2026, [OpenRouter said](https://openrouter.ai/blog/announcements/data-processing-incidents-on-inference-providers/) it had off-boarded three inference providers, removed 125 endpoints from Zero Data Retention (ZDR) eligibility and notified all potentially affected customers. It says the findings did not show any breach of OpenRouter itself. The problem sits one hop further on, at companies that run the models.
+
+Two things make this worth an hour today. Several providers have published dates and models, including new statements on November 24. And if your prompts carried an API key, a password or a private link, most of those notices tell you to rotate it.
+
+## What Happened
+
+Between July and November, [Dragos researchers](https://www.dragos.com/blog/ai-supply-chain-security-canary-tokens) sent about two million prompts containing unique URLs and canary credentials to widely used AI services, then watched for anyone using them. They report three kinds of failure:
+
+- **Break-ins.** Attackers stole data from three hosting providers. Two of those breaches included requests marked ZDR. Dragos says real customer requests were "almost certainly" copied too.
+- **Reseller logging.** Sellers on an inference marketplace turned on request logging and used what they collected. No exploit was needed.
+- **Ignored privacy settings.** Links inside prompts were opened days, weeks or months later. Some of those requests were marked ZDR or "no data collection".
+
+**Not confirmed:** Dragos has not named the three breached companies, and OpenRouter has not named the three it removed. Do not assume they match the list below.
+
+## Who Is Affected
+
+You are in scope if any of these windows overlaps with your traffic. Each row is the provider's own statement, read on November 25.
+
+| Provider | Requests covered | What the provider says |
+| --- | --- | --- |
+| [GMI Cloud](https://www.gmicloud.ai/en/blog/security-incident-affecting-gmi-cloud-endpoints-on-openrouter) | Its endpoints, including through OpenRouter, October 18 to November 18 | Unauthorized access to a logging system holding prompts and responses. Rotate secrets now. |
+| [Phala](https://phala.com/posts/phala-november-preliminary-incident-report) | DeepSeek V4 Flash 0731 routed by OpenRouter, October 21 00:00 UTC to November 8 05:35 UTC | Treat request contents as exposed. Rotate secrets. |
+| [Together AI](https://www.together.ai/blog/security-event-prompt-leakage-for-requests-in-june-and-july-of-2026) | Samples from MiniMax M3, GLM-5.2 and Kimi K2.6, mainly June 24 and July 4, 8 and 14 | Stored samples were downloaded and searched for credentials. Affected customers will be contacted as needed. |
+| [Novita](https://novita.ai/blog/minimax-requests-privacy-notice/) | MiniMax models, May 28 to November 11, direct or through OpenRouter | Some requests were forwarded to MiniMax's API. Rotate live secrets as a precaution. |
+| [Atlas Cloud](https://www.atlascloud.ai/blog/ai-updates/security-and-privacy-commitment) | MiniMax M3, M2.7 and M3.1 Flash; no exact dates given | Treat any secret sent to these models as exposed. |
+
+[MiniMax's November 24 statement](https://www.minimax.io/blog/update-on-url-access-in-forwarded-api-requests-20261124) says a security system extracted URLs from some forwarded requests and opened them, including requests marked ZDR. It says full content was not retained and that the behavior is now disabled on the identified path. That is MiniMax's account. Atlas Cloud's advice to treat secrets as exposed did not change after it.
+
+Not every affected provider has posted publicly, so an empty result against this table is not an all-clear. If you call one first-tier provider directly and nothing in your stack uses a router, none of these notices covers that traffic. Dragos calls this the smallest exposure you can buy, not zero.
+
+## What to Do Today
+
+1. **Find every path to a router.** Search code, environment variables and no-code tools for `openrouter.ai`, the provider names above, and any discount inference endpoint. Include coding agents, internal scripts and staging. Ask which vendors you use that route through one.
+2. **Search the inbox on the account.** Look for an OpenRouter or provider notice. It may be sitting with whoever signed up.
+3. **List which providers served you.** OpenRouter's [activity endpoint](https://openrouter.ai/openapi.json), `GET /api/v1/activity`, returns usage with a `provider_name` field and needs a management key. It covers only the last 30 completed UTC days. On November 25 that reaches back to October 26, so export now and use the Logs page or your own request logs for earlier dates.
+4. **Rotate what could have been in a prompt.** Start with agents, because they send whatever they can read: `.env` files, connection strings, cloud keys, tokens in stack traces. Include private links such as signed URLs, invite links and password-reset links. Rotate first, then review the old credential's usage.
+5. **Pin providers and turn off open fallback.** OpenRouter's [provider routing options](https://openrouter.ai/docs/guides/routing/provider-selection) let you name who may serve a request:
+
+```json
+{
+  "provider": {
+    "only": ["your-approved-provider-slug"],
+    "data_collection": "deny",
+    "zdr": true
+  }
+}
+```
+
+With one slug in `only`, no other provider can take the request, so plan for it to fail when that provider does. You can set the same allowlist account-wide in privacy settings, which is safer than trusting every call site. On self-serve accounts `zdr: true` also permits "Safety Retention" endpoints unless you choose **ZDR only**. ZDR routing does not cover plugins or tools you enable, such as web search.
+
+6. **Stop sending secrets.** Filter known credential formats before the request leaves your backend, and give agents short-lived, narrow credentials. Dragos notes that filters miss sensitive data that does not look like a key, so limit what goes into context as well.
+
+## How to Verify You Are Safe
+
+You cannot prove a prompt was never read. You can check for misuse and build a tripwire.
+
+- **Credential logs.** For AWS, check CloudTrail for the exposed keys. Dragos saw attackers test keys, list S3 buckets, search Secrets Manager and Parameter Store, try to create Bedrock API keys and add IAM users. It suggests adding the user agents `artex-agent` and `artex-judge-r121` to detections, but says such self-identification appeared in only a small fraction of traffic.
+- **New identities.** Look for IAM users, API keys, OAuth grants and SSH keys created since the earliest window that applies to you.
+- **Routing proof.** Send test requests with your new settings and confirm the reported provider is on your list. This shows the provider your router reports, not hidden hops behind it.
+- **Your own canary.** Put a [canary token](https://canarytokens.org/) that is used nowhere else into the context your pipeline already sends. Treat any use of it as an incident.
+
+If customer data was in affected prompts, involve whoever owns your privacy commitments before you decide that rotation is enough. Your contracts may require notice.
+
+## Treat ZDR as a Promise to Verify
+
+A ZDR flag is a routing filter backed by a policy. Some of the requests stolen in two of the breaches carried it. That holds on other gateways too: [Vercel's AI Gateway docs](https://vercel.com/docs/ai-gateway/capabilities/zdr) say provider ZDR status is self-reported. On November 23 Vercel announced an [Audited ZDR tier](https://vercel.com/blog/introducing-audited-zdr-on-ai-gateway) that requires an independent published audit, plus its own canary checks. Launch partners have started audits, and each joins the tier when its report is published. Check that it contains the models you need before relying on it.
+
+## What to Watch Next
+
+- **OpenRouter's live list** of provider announcements. New windows may be added.
+- **Phala's full root cause analysis**, and Together AI's review of the affected prompts.
+- **Names of the three removed providers.** Treat any list without a primary source as unconfirmed.
+
+## Related Reading
+
+- [Your Coding Agent Needs a Sandbox: A SaaS Security Blueprint](/blog/coding-agent-sandbox-saas-security)
+- [Your AI Agent Needs Its Own Identity: A SaaS Access Blueprint](/blog/ai-agent-identity-saas-access-blueprint)
+- [Regional AI Inference: What SaaS Teams Must Check Before Promising Data Residency](/blog/regional-ai-inference-data-residency-saas)
+
+## Next Step
+
+If you use a router, steps 1 to 4 tell you today whether anything needs rotating. If you find that nobody can say which companies see your customers' prompts, that is a design question about your AI features, and the [AI SaaS development](/services/ai-saas-development) service covers it. Bring your list of models, the routers in between, and what your product promises about data.
