@@ -10,7 +10,8 @@
     "validate:blog": "node scripts/validate-blog-post.mjs",
     "traps:sync": "node scripts/sync-traps.mjs",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "publish:guard": "node scripts/publish-guard.mjs"
   },
   "dependencies": {
     "@google-cloud/local-auth": "^3.0.1",

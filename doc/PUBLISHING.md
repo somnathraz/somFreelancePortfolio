@@ -1,6 +1,6 @@
 # Publishing plan — 2 posts a week
 
-Status: proposed. Nothing is posted to any external site without your approval of that post.
+Status: active. Since 2026-12-08 the Studio site (GitHub push → Vercel deploy) is published automatically by the scheduled tasks once `scripts/publish-guard.mjs` passes. Third-party sites still need your approval of each post.
 
 ## Schedule (created 2026-10-28)
 
@@ -8,8 +8,8 @@ Scheduled task `studio-twice-weekly-post`: Monday and Thursday 09:00 local time 
 
 Scheduled task `tech-guide-weekly` (added 2026-11-01): Wednesday 09:00. Drafts one practical upgrade, migration or fix guide for a recent release in the stack (Next.js, React, Node.js, npm, Postgres, Prisma, Stripe, Vercel, GitHub Actions, major AI APIs), verified from official release notes, in an educational voice. Skips the week rather than writing filler. Progress: `content/blog/TECH_GUIDE_PROGRESS.md`. Why: Search Console (Aug–Oct 2026) shows these guides earn nearly all blog clicks; buyer posts earn almost none so far.
 
-Scheduled task `daily-stack-news-check` (added 2026-11-01): every day 08:30. Web-searches the last 24–48 hours for high-impact news in the stack (high/critical advisories, supply-chain compromises, breaking changes or forced migrations with deadlines, shutdowns, major releases teams must act on). Drafts a 700–1,300 word action brief whenever one qualifies, is verified by a primary source and is not already covered; at most one a day, no weekly cap (changed 2026-11-07). Otherwise it logs `watch` or `none` silently. Log: `content/blog/NEWS_CHECK_LOG.md`. Same-day publishing still needs your OK in a live session.
-- Each run writes the next post and stops. If `content/blog/NOTES_INBOX.md` has a `ready` entry for the slot it uses that first; otherwise (rule changed 2026-11-07) it writes a generic, educational-voice post on its own, with no invented personal experience. It never commits, deploys or posts by itself.
+Scheduled task `daily-stack-news-check` (added 2026-11-01): every day 08:30. Web-searches the last 24–48 hours for high-impact news in the stack (high/critical advisories, supply-chain compromises, breaking changes or forced migrations with deadlines, shutdowns, major releases teams must act on). Drafts a 700–1,300 word action brief whenever one qualifies, is verified by a primary source and is not already covered; at most one a day, no weekly cap (changed 2026-11-07). Otherwise it logs `watch` or `none` silently. Log: `content/blog/NEWS_CHECK_LOG.md`. Briefs that pass the guard publish to the Studio site the same day (see Auto-publish below).
+- Each run writes the next post and stops. If `content/blog/NOTES_INBOX.md` has a `ready` entry for the slot it uses that first; otherwise (rule changed 2026-11-07) it writes a generic, educational-voice post on its own, with no invented personal experience. It commits and pushes the post to GitHub by itself only through the Auto-publish steps below; it never posts to third-party sites by itself.
 - You approve in a live session by saying "go"; then publishing runs in the in-app browser in the order below.
 
 ## Where each post goes (decided 2026-10-28)
@@ -43,7 +43,7 @@ Slots: Monday 9:00 IST buyer/evergreen post, Wednesday 9:00 IST tech upgrade/fix
 
 | Platform | How | Who acts | Notes |
 |---|---|---|---|
-| Studio site | git commit + deploy | You approve, Claude prepares | verify live URL, then log success |
+| Studio site | git commit + push to main (Vercel deploys) | Claude, automatically, after `publish-guard` passes | verify live URL, then log success |
 | Dev.to | API (needs a DEV API key) or browser | Claude after your approval | set `canonical_url` to the site post |
 | Hashnode (BuildSaas) | GraphQL API (needs token) or browser | Claude after your approval | set original article URL |
 | Medium | Import-from-URL in the browser | Claude after your approval, or you | next day; import sets the canonical tag. Medium's own API may not issue new tokens: unverified |
@@ -67,7 +67,21 @@ Sunday: Claude reads the public pages (and any Studio screenshots you send) and 
 
 ## Rules
 
-- One approval per post before anything is sent outside the repo.
+- Studio site: no approval needed; `publish-guard` PASS is the gate. A BLOCK means do not publish: report the reasons.
+- Third-party sites: one approval per post before anything is sent.
 - Failures are never hidden: a failed platform stays `failed` with the reason until fixed.
 - Credentials (API keys, tokens) live in `.env` only; never in the log.
 - Covers come from `scripts/generate-cover.mjs` (about $0.135 each).
+
+## Auto-publish to GitHub (since 2026-12-08)
+
+Every scheduled task that writes a post (`studio-twice-weekly-post`, `tech-guide-weekly`, `daily-stack-news-check`, `top-posts-monthly-refresh`) publishes it to the Studio site itself, with no approval, using these steps:
+
+1. Finish the post and its own checks as before.
+2. Stage only that post's files: `git add content/blog/<slug>.mdx public/images/blog/<slug>.png` (plus the progress/log file for that task). Never `git add -A`, and never stage `src/`, `package.json`, `.env*` or `.claude/`.
+3. Run the guard: `node scripts/publish-guard.mjs <slug>` (`--allow-short-brief` for daily briefs). It checks: blog validator, frontmatter, secrets in the post and staged diff, harmful content (exploit payloads, destructive commands, violent or defamatory text), honesty (no invented client results, guarantees or first-person experience without a ready note), 2+ https sources, no quote of 25+ words, no placeholders, staged scope, not already live, and a clean `next build`.
+4. **PASS** → `git commit -m "blog: <slug>"` and `git push origin main`. Wait for the Vercel deploy, confirm the live URL returns 200, then `node scripts/publish-log.mjs set <slug> studio-site success --url <url>`.
+5. **BLOCK** → do not commit or push. Unstage (`git reset`), keep the draft, log `failed` with the guard's reasons, and report them.
+6. **Warns** (e.g. code near exploit wording) → read and judge each; publish only if every warn is clearly harmless, otherwise treat it as a BLOCK.
+7. Push fails (no credentials, conflict, rejected) → never force-push or rewrite history; log `failed` with the error and report.
+8. Third-party copies (Dev.to, Hashnode, Medium, Facebook, …) are unchanged: drafted, then posted only after Somnath's "go".
