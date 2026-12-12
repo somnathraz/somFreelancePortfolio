@@ -1,0 +1,164 @@
+---
+title: "Your Transaction Rolled Back. The Charge Didn't."
+metaTitle: "API Call Inside a Database Transaction: The Payment Bug"
+description: "An API call inside a database transaction can charge a customer and erase your record of it. See the bug on real Postgres, and the three-phase fix."
+primaryKeyword: "API call inside a database transaction"
+date: "2026-12-10"
+updated: "2026-12-10"
+author: "Somanath Khadanga"
+readTime: "7 min read"
+category: "SaaS Architecture"
+tags:
+  - payments
+  - PostgreSQL
+  - database transactions
+  - system design
+  - interview traps
+shareImage: "/images/blog/api-call-inside-database-transaction.png"
+relatedService: "/services/production-readiness-upgrade"
+faq:
+  - question: "Can a database transaction roll back an API call?"
+    answer: "No. A rollback undoes writes made in that database and nothing else. If the API call charged a card or sent an email, that effect stays, even though your record of it is gone."
+  - question: "Does an idempotency key make it safe to charge inside a transaction?"
+    answer: "Not on its own. The key stops a second charge when the same key is sent again. If the rollback erased the payment row and the customer starts a new attempt with a new key, the processor sees a new payment and charges again."
+---
+
+![Diagram of a payment flow in three steps: commit a pending row, call the bank, then record the result](/images/blog/api-call-inside-database-transaction.png)
+
+A payment endpoint has three jobs: save the payment, charge the card, mark the order paid. Developers often wrap all three in one database transaction, because a half-finished payment is the thing everyone fears. All or nothing sounds exactly right.
+
+Now the bank is slow, and the transaction dies while it waits. What is left?
+
+The money, and nothing else. The rollback erases your record of the charge. The bank keeps the charge.
+
+I built this as a runnable trap in the [interview-traps repo](https://github.com/somnathraz/interview-traps/tree/main/systems/payments/03-charge-in-transaction), with the broken version, the fix and a proof test. The lesson version is on the [trap page](https://somanathkhadanga.com/labs/traps/payments-charge-in-transaction). This post covers why an API call inside a database transaction passes review, what it does under load, and the fix.
+
+## The code that looks atomic
+
+Here is the broken version, shortened from `bug.ts`:
+
+```ts
+await db.transaction(async (tx) => {
+  await tx.query("INSERT INTO payments (idempotency_key, …) VALUES (…, 'pending') …");
+
+  const charge = await bank.charge(orderId, amount, key); // transaction still open
+
+  await tx.query("UPDATE payments SET status = 'succeeded', charge_id = …");
+  await tx.query("UPDATE orders SET status = 'paid' …");
+});
+```
+
+It is careful code. It even has an idempotency key, and it passes that key to the bank. When the bank answers quickly, everything commits and the records match. The repo's first proof test checks that case: 50 customers, a fast bank, 50 charges and 50 paid orders. That is why it ships.
+
+The problem is what the word "atomic" covers. A transaction can undo writes in its own database. The charge happened in someone else's system, over a network, and your `ROLLBACK` never reaches it.
+
+## What happens when the bank is slow
+
+The scenario in the repo is a sale. 50 customers pay ₹2,000 each at the same time, and every fifth charge takes 400 ms instead of 20 ms.
+
+The database also has `idle_in_transaction_session_timeout` set. This is a real Postgres setting that [ends a session left idle inside an open transaction](https://www.postgresql.org/docs/current/runtime-config-client.html#GUC-IDLE-IN-TRANSACTION-SESSION-TIMEOUT) for too long. It is off by default, and teams turn it on so that forgotten transactions do not hold locks or block vacuum cleanup.
+
+From Postgres's point of view, a transaction waiting on a bank is idle. No statement is running. So for the slow charges:
+
+1. Postgres kills the session and rolls back. The payment row is gone and the order is still unpaid.
+2. The bank completes the charge anyway.
+3. The customer sees "Payment failed, please try again" and tries again. That is a new attempt with a new key, so the bank charges a second time.
+
+The run prints:
+
+```text
+10 slow charges outlived the transaction: rolled back, money kept.
+10 charges with no record, 10 customers charged twice after "try again": ₹20,000 extra.
+```
+
+The double charge is bad. The missing record is worse. With no row for the first charge, your own database gives you nothing to refund and nothing to reconcile. You find out from the customer or from the processor's report.
+
+**What is real and what is scaled down:** the Postgres timeout and the rollback are real. The bank is an in-process stand-in that keeps a ledger of charges, and the timeout is set to 150 ms so the demo is quick. In production it is often a few seconds. Read the numbers as the shape of the failure, not as a benchmark.
+
+## Why common patches do not hold
+
+**Raise the timeout.** The timeout is only one way for a transaction to die. A database failover or a dropped connection does the same thing. A longer limit also lets each waiting payment hold its connection and locks for longer, which hurts most when traffic is high.
+
+**Refund in a `catch` block.** This works only if the process survives to run it. If the server crashed or was replaced during a deploy, there is no `catch`.
+
+**Rely on the idempotency key.** Always send one. But a key protects a retry of the *same* attempt. [Stripe's documentation](https://docs.stripe.com/api/idempotent_requests) describes it that way: the same key returns the saved result of the first request. A customer who starts over arrives with a new key, and your database no longer remembers the old one.
+
+## The fix: claim, charge, record
+
+Split the work into three phases, so nothing waits on the network with a transaction open:
+
+```ts
+// 1. Claim: one statement, committed at once
+const claimed = await db.query(
+  `INSERT INTO payments (idempotency_key, order_id, amount, status)
+   VALUES ($1, $2, $3, 'pending')
+   ON CONFLICT (idempotency_key) DO NOTHING RETURNING id`,
+  [key, orderId, amount],
+);
+if (claimed.rowCount === 0) return "PROCESSING";
+
+// 2. Charge: no transaction open while we wait
+const charge = await bank.charge(orderId, amount, key);
+
+// 3. Record: a short transaction, database work only
+await db.transaction(async (tx) => {
+  await tx.query(
+    "UPDATE payments SET status = 'succeeded', charge_id = $2 WHERE idempotency_key = $1",
+    [key, charge.id],
+  );
+  await tx.query("UPDATE orders SET status = 'paid' WHERE id = $1", [orderId]);
+});
+```
+
+There is still a transaction, and it still matters: the payment and the order must change together. It just no longer contains the bank.
+
+With the same slow charges and the same timeout, the fixed run prints: "10 slow charges, no transaction open while waiting. Every customer charged once, every charge recorded, 50 of 50 orders paid."
+
+Airbnb's payments team published this split in 2019. Their idempotency library, Orpheus, divides a request into Pre-RPC, RPC and Post-RPC phases, with [two ground rules](https://medium.com/airbnb-engineering/avoiding-double-payments-in-a-distributed-payments-system-2981f6b070bb): no network calls in the first and last phases, and no database work in the middle one. They also name a second cost of mixing the two, which is connection pool exhaustion.
+
+## The gap this fix leaves open
+
+The fix does not make the charge and the record atomic. Nothing can, because there is no transaction shared by your database and the bank. If the process dies after the charge and before phase 3, the row stays `pending` and the money is taken.
+
+The difference is that you now have a row that says a charge was attempted, and which key it used. A background job can find old `pending` rows, ask the processor what happened, and finish the record. Until that job has an answer, treat `pending` as unknown, not as failed. Showing "failed" too early invites the second payment again.
+
+If the charge can happen in the background, a [transactional outbox](https://microservices.io/patterns/data/transactional-outbox.html) is another good answer. You write "charge requested" in the same transaction as the order, and a worker makes the call afterwards. The worker can run the same job twice, so it must reuse the same idempotency key.
+
+## The rule
+
+**Never call the network inside a database transaction.** A rollback can't take back a charge. Commit a pending record, call the bank with nothing open, then record the result in a short transaction.
+
+It is not only about payments. Sending an email, calling an AI model, creating a user in an auth provider and publishing to a queue all have the same shape. The rollback cannot unsend any of them.
+
+## How to check your own code
+
+1. Search for every place a transaction starts: `BEGIN`, `db.transaction`, `$transaction`, or your ORM's version.
+2. Read what is awaited inside. Flag any HTTP request, SDK call, email or queue publish, including ones hidden inside helper functions.
+3. For each one, ask what is left if the transaction rolls back right after the call succeeds.
+4. Move the call out, starting with anything that moves money. Commit the intent first and record the result after.
+5. Add a job and an alert for rows that stay `pending` too long.
+6. Test with a slow dependency. A fast fake will pass every time.
+
+For one or two payment endpoints, a developer who knows the code can usually do this without outside help. A second pair of eyes is more useful when payments, webhooks and background jobs all write to the same order, or when the processor's report already disagrees with your database.
+
+## Frequently Asked Questions
+
+### Can a database transaction roll back an API call?
+
+No. A rollback undoes writes made in that database and nothing else. If the API call charged a card or sent an email, that effect stays, even though your record of it is gone.
+
+### Does an idempotency key make it safe to charge inside a transaction?
+
+Not on its own. The key stops a second charge when the same key is sent again. If the rollback erased the payment row and the customer starts a new attempt with a new key, the processor sees a new payment and charges again.
+
+## Related Reading
+
+- [The Double-Booked Seat: Fixing a Booking Race Condition in Postgres](/blog/double-booked-seat-booking-race-condition)
+- [Five Ways a Redis Rate Limiter Breaks](/blog/rate-limiter-five-bugs-system-design)
+- [Cron, Queue, or Workflow? A SaaS Background Jobs Guide](/blog/saas-background-jobs-queue-cron-workflow)
+
+## Next Step
+
+Run it yourself: clone the [interview-traps repo](https://github.com/somnathraz/interview-traps), then run `npm run payments:bug -- charge-in-transaction` and the matching `payments:fix`. The two traps before it cover the [double charge on retry](https://somanathkhadanga.com/labs/traps/payments-double-charge) and the [idempotency race](https://somanathkhadanga.com/labs/traps/payments-idempotency-race).
+
+If your SaaS takes payments and you are not sure what happens when the processor is slow, that is the kind of problem my [production readiness upgrade](/services/production-readiness-upgrade) covers. Bring the payment endpoint, the webhook handler and one example of an order that did not match, and we can trace it from there.
