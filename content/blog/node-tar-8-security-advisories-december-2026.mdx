@@ -4,7 +4,7 @@ metaTitle: "node-tar Security Advisories: Upgrade to tar 8 Today"
 description: "GitHub published 18 node-tar advisories on December 2, most fixed only in tar 8. Who is exposed, what to upgrade, and how to extract untrusted archives safely."
 primaryKeyword: "node-tar vulnerability"
 date: "2026-12-02"
-updated: "2026-12-02"
+updated: "2026-12-10"
 author: "Somanath Khadanga"
 readTime: "6 min read"
 category: "Security"
@@ -42,7 +42,9 @@ The CVSS 4.0 scores run from 6.9 to 7.2. The advisories don't report any exploit
 - The memory exhaustion bug (GHSA-7c32-79xj-j3jp): fixed in **8.0.2**.
 - The non-finite PAX size bug (GHSA-ph3c-p786-j4rp): the only one with a 7.x fix, **7.5.24**.
 
-The current release is 8.0.5 (December 2). Some advisories list every version below 8.0.0. Others start at 7.0.0, 7.5.0, 7.5.5 or 7.5.22, depending on when the bug was introduced. In practice, **any tar 7 or older is affected by most of them**.
+**December 10 update: use 8.1.6 or later, not just any tar 8.** Newer advisories affect early tar 8 releases too. [GHSA-qxp6-2fh7-hvwj](https://github.com/isaacs/node-tar/security/advisories/GHSA-qxp6-2fh7-hvwj) (high) covers 8.0.0 to 8.1.4: a gzip stream that fails partway through `extract()` can exit the process with an error you can't catch. It is fixed in 8.1.5. A low-severity parsing mismatch, [GHSA-2h56-6pjq-xv8m](https://github.com/isaacs/node-tar/security/advisories/GHSA-2h56-6pjq-xv8m), is fixed in 8.1.6. The current release is 8.1.7 (checked December 10).
+
+Follow-up advisories have kept arriving since December 2, including [GHSA-9239-v992-p74f](https://github.com/advisories/GHSA-9239-v992-p74f) (CVE-2026-140229, high) on December 5: the decompression-ratio guard ran only after zlib had already inflated the data, so a 65 KB archive could still exhaust memory. It is also fixed only in 8.0.0 and later. On December 7, two more high-severity advisories followed, [GHSA-343g-5v7x-x325](https://github.com/advisories/GHSA-343g-5v7x-x325) (CVE-2026-140118) and [GHSA-5qxq-cgm8-6j7r](https://github.com/advisories/GHSA-5qxq-cgm8-6j7r) (CVE-2026-140119): a deeply nested link target makes the async extractor do quadratic work, and per the advisories a roughly 42 KB archive can end in an uncatchable heap out-of-memory crash. Both affect every version below 8.0.0 and are fixed in 8.0.0. Some advisories list every version below 8.0.0. Others start at 7.0.0, 7.5.0, 7.5.5 or 7.5.22, depending on when the bug was introduced. In practice, **any tar 7 or older is affected by most of them**.
 
 You are most exposed if your code or a runtime dependency calls `tar.x()`, `tar.extract()`, `Unpack` or `Parser` on an archive you don't control. Common examples are import or restore features, plugin and theme installers, template or starter downloaders, backup restore jobs, and workers that unpack customer uploads.
 
@@ -52,7 +54,7 @@ Your **build tooling** is also on tar 7. The latest npm CLI (12.2.3) depends on 
 
 1. **Find every copy.** Run `npm ls tar --all` (or `pnpm why tar`, or `yarn why tar`) in each service and worker. Note which copies are direct dependencies of your code and which arrive through tools.
 2. **Find who extracts untrusted archives.** Search your code for `from 'tar'`, `require('tar')`, `tar.x(`, `extract(` and `new Unpack`. For each hit, ask where the archive comes from. If a user, a customer or a URL decides what is in it, that code path matters most.
-3. **Upgrade those direct uses to `tar@^8.0.5`.** Plan this as a port, not a version bump. tar 8 needs Node.js 22 or later and has no callbacks and no Node streams: commands return promises, `sync: true` becomes `extractSync()` and the other `*Sync` functions, and only the `tar`, `tar/core`, `tar/raw` and `tar/core/raw` subpaths remain. Work through the [migration table in the node-tar README](https://github.com/isaacs/node-tar#migration-from-version-7). If a service is still on Node 18 or 20, the Node upgrade comes first.
+3. **Upgrade those direct uses to `tar@^8.1.6`.** Plan this as a port, not a version bump. tar 8 needs Node.js 22 or later and has no callbacks and no Node streams: commands return promises, `sync: true` becomes `extractSync()` and the other `*Sync` functions, and only the `tar`, `tar/core`, `tar/raw` and `tar/core/raw` subpaths remain. Work through the [migration table in the node-tar README](https://github.com/isaacs/node-tar#migration-from-version-7). If a service is still on Node 18 or 20, the Node upgrade comes first.
 4. **Don't force tar 8 onto tools with `overrides` or `resolutions`.** npm, pacote and node-gyp are written against the tar 7 API, so forcing a new major under them is likely to break installs. Wait for their own releases.
 5. **Harden extraction while you port.** The README's security section recommends a `filter` that refuses `SymbolicLink` and `Link` entries for archives you don't trust, and limits on entry size. Also extract into a new empty folder that no other process writes to. Run the job in a container or worker that holds no production secrets, so a file written in the wrong place can't reach anything valuable.
 6. **Don't rely on scanning first.** Several of these bugs are differences between how node-tar and other tools read the same archive. If you inspect an upload with one tool and extract it with node-tar, the two may not see the same files. This is our reading of the advisories, not a statement in them.
@@ -60,7 +62,7 @@ Your **build tooling** is also on tar 7. The latest npm CLI (12.2.3) depends on 
 
 ## How to Verify You're Safe
 
-- `npm ls tar --all` shows 8.0.5 or later for every copy your own code imports. Copies that come only through npm, pacote or node-gyp are tracked as an open item, not ignored.
+- `npm ls tar --all` shows 8.1.6 or later for every copy your own code imports. Copies that come only through npm, pacote or node-gyp are tracked as an open item, not ignored.
 - A regression test feeds your upload path the two-link archive from GHSA-gvrf-jx37-rjv5 and checks that nothing appears outside the extraction folder. Your filter should reject the link entries outright.
 - Your Dependabot or Renovate alerts for `tar` are closed by real upgrades, not dismissed. Expect alerts in almost every Node.js lockfile, including ones where tar is only a tool dependency.
 
