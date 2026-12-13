@@ -30,3 +30,98 @@ Other observations:
 - Recent news briefs are picking up impressions quickly at good positions: better-auth (65 / 6.4), mongoose (38 / 6.2), openssh (33 / 8.4), nodejs-november-security (58 / 8.3).
 
 Check on Dec 1: CTR for the nine pages above versus the "before" column.
+
+## 2026-12-01 (scheduled run)
+
+Search Console, last 28 days (Nov 2 – Nov 29): **61 clicks, 11.6K impressions, 0.5% CTR, average position 14.2.** Previous run (Oct 19 – Nov 16): 35 clicks, 4,310 impressions, 0.8% CTR, position 10.7. The two windows overlap by 15 days. Impressions grew about 2.7x; CTR and position fell because many new pages rank deep (services, tools, news briefs).
+
+**Important:** the nine meta changes from the 2026-11-17 run are still uncommitted in the working tree (`git diff` shows them; no commit since Nov 16 touches those files). They were never deployed, so there is no "after" result yet. Commit and deploy them before the next run, or the comparison stays meaningless.
+
+### Top 40 pages (clicks / impressions / CTR / position)
+
+| # | Page | Clicks | Impr. | CTR | Pos. |
+| --- | --- | --- | --- | --- | --- |
+| 1 | /blog/github-actions-ubuntu-latest-26-04-migration | 19 | 1,907 | 1.0% | 7.9 |
+| 2 | /blog/chrome-unload-event-migration | 7 | 1,181 | 0.6% | 10.8 |
+| 3 | /blog/vercel-deployment-retention-rollback-plan | 5 | 704 | 0.7% | 10.1 |
+| 4 | / | 4 | 44 | 9.1% | 6.0 |
+| 5 | /templates | 4 | 17 | 23.5% | 7.0 |
+| 6 | /blog/github-actions-execution-policies-saas | 3 | 509 | 0.6% | 13.8 |
+| 7 | /blog/nodejs-26-saas-production-upgrade | 2 | 2,277 | 0.1% | 16.8 |
+| 8 | /blog/nextjs-turbopack-build-cache-ci-guide | 2 | 118 | 1.7% | 6.8 |
+| 9 | /blog/nodejs-november-2026-security-release-http2-tls | 1 | 418 | 0.2% | 11.1 |
+| 10 | /blog/mongoose-sanitizefilter-security-advisories-november-2026 | 1 | 344 | 0.3% | 9.5 |
+| 11 | /blog/double-booked-seat-booking-race-condition | 1 | 192 | 0.5% | 8.0 |
+| 12 | /blog/react-19-3-saas-upgrade-guide | 1 | 191 | 0.5% | 16.4 |
+| 13 | /blog/better-auth-november-2026-security-release | 1 | 159 | 0.6% | 9.9 |
+| 14 | /blog/pnpm-12-global-virtual-store-advisory | 1 | 148 | 0.7% | 9.3 |
+| 15 | /blog/ai-saas-fraud-abuse-controls | 1 | 141 | 0.7% | 14.8 |
+| 16 | /blog/prisma-accelerate-retirement-migration | 1 | 126 | 0.8% | 12.4 |
+| 17 | /blog/gpt-6-sol-luna-saas-model-routing | 1 | 75 | 1.3% | 7.9 |
+| 18 | /labs/traps/url-shortener-core-design | 1 | 34 | 2.9% | 25.0 |
+| 19 | /blog/rebuild-or-repair-your-saas | 1 | 13 | 7.7% | 14.7 |
+| 20 | /services/ai-saas-development | 1 | 13 | 7.7% | 18.8 |
+| 21 | /blog/first-mcp-server-saas-founder-guide | 1 | 10 | 10% | 8.8 |
+| 22 | /labs | 1 | 9 | 11.1% | 6.3 |
+| 23 | /about | 1 | 4 | 25% | 42.5 |
+| 24 | /templates/flux | 1 | 3 | 33.3% | 19.7 |
+| 25 | /blog/github-app-token-format-migration | 0 | 288 | 0% | 11.5 |
+| 26 | /blog/npm-release-control-oidc-dist-tags | 0 | 286 | 0% | 27.6 |
+| 27 | /blog/openai-aws-bedrock-ai-saas-provider-shift | 0 | 284 | 0% | 7.3 |
+| 28 | /blog/what-to-audit-in-a-vibe-coded-mvp-before-real-users-see-it | 0 | 270 | 0% | 16.4 |
+| 29 | /services/react-development | 0 | 257 | 0% | 35.9 |
+| 30 | /tools/saas-mvp-cost-calculator | 0 | 181 | 0% | 48.3 |
+| 31 | /blog/freelancer-vs-agency-saas-development | 0 | 177 | 0% | 15.8 |
+| 32 | /blog/claude-sonnet-4-5-retirement-migration | 0 | 149 | 0% | 9.6 |
+| 33 | /blog/vercel-websockets-realtime-saas | 0 | 135 | 0% | 20.3 |
+| 34 | /blog/regional-ai-inference-data-residency-saas | 0 | 111 | 0% | 10.4 |
+| 35 | /blog/microsoft-agent-framework-pypi-compromise | 0 | 107 | 0% | 20.2 |
+| 36 | /blog/openssh-sshole-alpine-sshd-check | 0 | 98 | 0% | 13.1 |
+| 37 | /services/nextjs-development | 0 | 92 | 0% | 38.5 |
+| 38 | /blog/saas-background-jobs-queue-cron-workflow | 0 | 63 | 0% | 34.5 |
+| 39 | /blog/production-ready-saas-mvp | 0 | 55 | 0% | 24.7 |
+| 40 | /blog/kubernetes-node-swap-saas-production | 0 | 36 | 0% | 25.6 |
+
+### Candidate screen
+
+Rule: 80+ impressions, position 3–12, CTR under 2%, not changed in the last 30 days (since Nov 1).
+
+- Eligible and changed: openai-aws-bedrock-ai-saas-provider-shift, regional-ai-inference-data-residency-saas.
+- Eligible, skipped: nextjs-turbopack-build-cache-ci-guide (118 / 6.8 / 1.7%). Search Console shows no query data for it, so a rewrite would be guesswork, and no newer Next.js release with a verified change to the build cache was found (16.4 shipped in October; its post doesn't describe build-cache changes).
+- Fit the numbers, but skipped because they were published or changed after Nov 1: github-actions-ubuntu-latest-26-04-migration (first eligible ~Dec 12; queries "ubuntu-latest github actions", "github ubuntu-latest", "github actions ubuntu-latest" at positions 7–16), nodejs-november-2026-security-release-http2-tls, mongoose-sanitizefilter, double-booked-seat-booking (Nov 3), better-auth, pnpm-12, claude-sonnet-4-5-retirement-migration, plus the nine pages from 2026-11-17.
+
+### Changes
+
+**1. /blog/openai-aws-bedrock-ai-saas-provider-shift: version drift and low CTR** (284 impr. / pos. 7.3 / 0 clicks). Queries: bedrock openai, openai aws bedrock, bedrock openai compatible api, bedrock gpt 5.4, amazon bedrock openai.
+- Drift: the post still said OpenAI on Bedrock was in limited preview. AWS made GPT-5.5, GPT-5.4 and Codex generally available on Jun 1, 2026, with pricing that matches OpenAI first-party rates, usage counting toward AWS commitments, access through the Responses API, and US East (N. Virginia) added Jun 11. Sources: [AWS What's New, Jun 1](https://aws.amazon.com/about-aws/whats-new/2026/06/amazon-bedrock-openai-models-codex-generally-available/), [AWS What's New, Jun 11](https://aws.amazon.com/about-aws/whats-new/2026/06/openai-gpt-us-east-virginia-amazon/). Added an update note; updated the announcement list, the provider table, the cost comparisons (removed the "Bedrock markup" claim), the Codex advice, the FAQ and the closing section. Managed Agents status wasn't verified, so it now reads "announced as a limited preview, check the console". `updated` → 2026-12-01; URL, H1 and `date` unchanged.
+- metaTitle: "OpenAI on AWS Bedrock: AI SaaS Provider Guide" → "OpenAI on AWS Bedrock: GPT-5.5, GPT-5.4 and Codex" (49)
+- description: "OpenAI ended Microsoft exclusivity. GPT-5.5 and Codex are now on AWS Bedrock alongside Claude. What changed, when Bedrock makes sense, and what to ignore." → "GPT-5.5, GPT-5.4 and Codex are generally available on Amazon Bedrock at OpenAI list prices. When Bedrock beats the direct API or a gateway." (139)
+- Compliance fixes for validate:blog: added `author`, cut tags to 6 (dropped "Infrastructure"), copied the cover to `/images/blog/openai-aws-bedrock-ai-saas-provider-shift.png` and pointed the hero and `shareImage` at it (the old `OpenAI on AWS Bedrock.png` is still on disk), moved the lucide import below the hero image, added `## Related Reading` and `## Next Step`.
+
+**2. /blog/regional-ai-inference-data-residency-saas: low CTR, meta only** (111 impr. / pos. 10.4 / 0 clicks). Queries are long questions: "how do we validate that a vendor's ai inference layer respects regional data boundaries…", "which ai gateways can route requests to in-region models…", "which ai inference hosting providers support … regional data residency".
+- metaTitle: "Regional AI Inference: SaaS Data Residency Guide" → "Regional AI Inference: How to Verify Data Residency" (51)
+- description: "A practical audit for regional AI inference: processing, storage, retention, failover, logs and the controls SaaS teams need before making residency claims." → "How to verify that AI inference stays in-region: gateway routing, response checks, logs, retention and failover tests to run before promising residency." (152). The body covers every term: gateway routing, the "Verify the Response" section, retention/logging, fail-closed behavior and the test sections.
+- Structure fix for validate:blog: added `## Related Reading` and moved the closing CTA under `## Next Step`. No content change, so `updated` and `date` are unchanged.
+
+### Last month's pages (Oct 19–Nov 16 → Nov 2–29). Changes NOT deployed, so this is a baseline, not a result.
+
+| Page | Before (clicks / impr. / CTR / pos.) | Now | Note |
+| --- | --- | --- | --- |
+| chrome-unload-event-migration | 4 / 675 / 0.6% / 7.4 | 7 / 1,181 / 0.6% / 10.8 | old meta still live |
+| vercel-deployment-retention-rollback-plan | 4 / 503 / 0.8% / 8.1 | 5 / 704 / 0.7% / 10.1 | old meta still live |
+| github-actions-execution-policies-saas | 4 / 402 / 1.0% / 9.4 | 3 / 509 / 0.6% / 13.8 | old meta still live |
+| nodejs-26-saas-production-upgrade | 2 / 361 / 0.6% / 7.4 | 2 / 2,277 / 0.1% / 16.8 | impressions up 6x, position slipping |
+| react-19-3-saas-upgrade-guide | 3 / 223 / 1.3% / 7.7 | 1 / 191 / 0.5% / 16.4 | old meta still live |
+| github-app-token-format-migration | 0 / 200 / 0% / 6.7 | 0 / 288 / 0% / 11.5 | old meta still live |
+| vercel-websockets-realtime-saas | 0 / 116 / 0% / 8.3 | 0 / 135 / 0% / 20.3 | old meta still live |
+| npm-release-control-oidc-dist-tags | 0 / 112 / 0% / 8.3 | 0 / 286 / 0% / 27.6 | old meta still live |
+| /tools/saas-mvp-cost-calculator | 0 / 87 / 0% / 44.9 | 0 / 181 / 0% / 48.3 | old meta still live |
+
+### Validation
+
+- `npm run validate:blog` passed for both changed posts (Bedrock: 2,771 words, 4 internal blog links; regional: 2,132 words, 3 internal blog links).
+- `npx next build` (runs the build without the `postbuild` IndexNow ping): passed.
+- `npm run lint`: fails with 776 errors and 7,803 warnings that were already in `src/` (for example `src/hooks/use-outside-click.tsx`, `src/features/visitor-guide/helper-store.ts`). None are in files this run changed; this run touched no TS.
+- Nothing committed, pushed or deployed.
+
+Check on Jan 1: deploy status of both runs; then CTR for the 11 pages above. github-actions-ubuntu-latest-26-04-migration becomes eligible after ~Dec 12 and is the biggest opportunity (1,907 impressions).

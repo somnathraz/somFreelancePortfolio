@@ -92,7 +92,7 @@ my honest opinion (one or two sentences):
 ---
 
 ### What a SaaS technical audit includes
-status: draft (entry added by the Monday run on 2026-11-02; editorial guide queue week 6, after the rebuild-or-repair post)
+status: used (auto-written 2026-11-23 as content/blog/saas-technical-audit-what-it-includes.mdx, awaiting approval; was: draft, entry added by the Monday run on 2026-11-02; editorial guide queue week 6)
 slot: Monday (buyer post)
 brief (editorial guide): explain inputs, review scope, deliverables and remediation priorities; link to /saas-mvp-audit and /services/production-readiness-upgrade.
 related existing post to link: what-to-audit-in-a-vibe-coded-mvp-before-real-users-see-it.
@@ -129,3 +129,61 @@ questions (rough one-line answers are enough):
 8. What would you do differently in the Rate Limiter week now that this one is finished?
 screenshots or files (paths):
 -
+
+---
+
+### The coupon the AI wrote (trap 05, root episode)
+status: used (auto-written 2026-11-19 as content/blog/ai-coupon-api-usage-limit-race.mdx, awaiting approval)
+slot: Thursday
+framing: educational scenario; AI-written code as the common case, never "it happened to me". First person only for what was built and run in the repo.
+source: interview-traps 05-coupon-race (README, proof.test.ts, episode.ts), commit 6206ccb on 2026-11-17. README output: bug "applied 50 times by 50 users: ₹20,000"; fix "10 got ₹500 off, 40 told Coupon expired". Proof test asserts bug > 20 applied, fix exactly 10.
+why this topic: newest finished trap with no post. The Rate Limiter world (complete 2026-11-12) also has no post yet and is the next Thursday candidate.
+
+---
+
+### The OTP the AI wrote (trap 06, root episode)
+status: used (auto-written 2026-11-26 as content/blog/otp-brute-force-attempt-limit.mdx, awaiting approval)
+slot: Thursday
+framing: educational scenario; AI-written auth code as the common case, never "it happened to me". First person only for what was built and run in the repo.
+source: interview-traps 06-otp-bruteforce (README, proof.test.ts, episode.ts, fix.ts), commit 0b20ece on 2026-11-23. README output: bug "guessed OTP 7316 after 7,350 tries in 0.7s"; fix "5 wrong guesses allowed, then every guess got 429". Caveat stated in the post: 0.7s is a local number; at 100 guesses/s over a network, 10,000 codes take under 2 minutes. Proof test asserts bug cracked in < 300 s, fix exactly 5 wrong guesses and attempts = 5.
+external sources: CWE-307; NIST SP 800-63B-4 section 3.2.2 (#throttle) and the out-of-band rule that a new secret shall not reset the failed count.
+why this topic: newest finished trap with no post. The Rate Limiter world (complete 2026-11-12) still has no rollup post and stays the next Thursday candidate.
+
+---
+
+### Five ways a Redis rate limiter breaks (traps: Rate Limiter world rollup)
+status: used (auto-written 2026-12-03 as content/blog/rate-limiter-five-bugs-system-design.mdx, awaiting approval)
+slot: Thursday
+framing: educational scenario; common developer mistakes, never "it happened to me". First person only for what was built and run in the repo.
+source: interview-traps systems/rate-limiter (rollup README and day READMEs), commit 1821ec1 on 2026-11-12. `npm run limiter:all` output quoted: counter race "Limit 10, 50 of 50 requests got through. The counter says 1." vs "exactly 10 of 50"; immortal key "blocked for 4 of 6 minutes ... 99 of 300 allowed" vs "all 300"; per-server "48 of 50" with limit 12 on 4 servers; Redis down "100 of 100 requests failed with 500" vs "50 of 50 catalog reads served, 50 OTP sends refused with 503". Caveat stated: Redis is the in-process stand-in shared/kv.ts, clock pinned, crash injected.
+external sources: Stripe "Scaling your API with rate limiters" (fail open, 429/503, kill switch, dark launch), Stripe's gist (Lua token bucket), Redis INCR and EVAL docs.
+why this topic: Rate Limiter world finished 2026-11-12 with no post; no new traps in the repo since 2026-11-23. Next Thursday candidate: Payments week rollup once days 5+ land, or a Payments days 1-4 post.
+
+---
+
+### How to rescue an unfinished SaaS project
+status: used (auto-written 2026-11-30 as content/blog/rescue-unfinished-saas-project.mdx, awaiting approval)
+slot: Monday (buyer post, editorial guide queue week 7)
+framing: educational; the "80% done" example is labelled as an illustrative scenario. No personal or client stories.
+sources: ICANN registrant FAQ; GitHub docs on repository transfer and removing sensitive data; Fowler strangler fig; Studio /saas-mvp-audit and /services/production-readiness-upgrade.
+optional for the author: one real takeover you can describe without naming the client would make this post stronger; add it here and the post can be updated.
+
+---
+
+### SaaS MVP cost in India vs US
+status: used (auto-written 2026-12-07 as content/blog/saas-mvp-cost-india-vs-us.mdx, awaiting approval; content/blog/saas-mvp-cost-2026.mdx refreshed the same run)
+slot: Monday (buyer post, editorial guide queue week 8)
+framing: educational; the worked cost table is labelled illustrative; Somanath Studio's India base is disclosed in the post. No personal or client stories.
+sources: BLS OOH software developers; US Copyright Office Circular 30; Copyright Act 1957 s.19; CBIC IGST Act s.16; Studio service pages.
+optional for the author: your real typical rate range or a real (anonymised) quote comparison would make this post stronger; add it here and the post can be updated.
+
+
+---
+
+### The charge inside the transaction (traps: Payments day 4)
+status: used (auto-written 2026-12-10 as content/blog/api-call-inside-database-transaction.mdx; published 2026-12-12 after approval, commit e01054d)
+slot: Thursday
+framing: educational scenario; a common developer mistake, never "it happened to me". First person only for what was built and run in the repo.
+source: interview-traps systems/payments/03-charge-in-transaction (README, bug.ts, fix.ts, episode.ts, proof.test.ts), commit 996c087 on 2026-11-16. README output quoted: bug "10 charges with no record, 10 customers charged twice ... ₹20,000 extra"; fix "50 of 50 orders paid". Caveats stated: in-process bank stand-in, Postgres timeout scaled to 150 ms, and the remaining gap (process dies between charge and record leaves a pending row).
+external sources: PostgreSQL docs (idle_in_transaction_session_timeout), Airbnb "Avoiding double payments" (2019), Stripe idempotent requests, microservices.io transactional outbox.
+why this topic: newest finished trap with no post; no repo commits since 2026-11-23. Next Thursday candidates: the idempotency race (Payments day 3), the double charge on retry (day 2), or the Payments rollup once days 5-7 land.

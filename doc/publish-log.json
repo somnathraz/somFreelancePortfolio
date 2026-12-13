@@ -352,6 +352,831 @@
           "note": "not an original first-person piece"
         }
       }
+    },
+    "openssh-sshole-alpine-sshd-check": {
+      "title": "",
+      "created": "2026-11-15T09:32:49.619Z",
+      "platforms": {
+        "studio-site": {
+          "status": "success",
+          "updated": "2026-11-15T09:32:49.624Z",
+          "url": "https://somanathkhadanga.com/blog/openssh-sshole-alpine-sshd-check",
+          "note": "HTTP 200"
+        },
+        "devto": {
+          "status": "success",
+          "updated": "2026-11-15T09:32:49.651Z",
+          "url": "https://dev.to/somnath_khadanga_2e5c2364/sshole-cve-2026-123158-check-every-alpine-server-and-image-that-runs-sshd-32l0",
+          "note": "canonical verified; tags security linux docker devops; AI Fully Autonomous; no cover"
+        },
+        "hashnode": {
+          "status": "success",
+          "updated": "2026-11-15T09:34:19.397Z",
+          "url": "https://buildsaas.hashnode.dev/sshole-cve-2026-123158-check-every-alpine-server-and-image-that-runs-sshd",
+          "note": "canonical verified in live HTML; tag security; no cover"
+        }
+      }
+    },
+    "github-actions-ubuntu-latest-26-04-migration": {
+      "title": "",
+      "created": "2026-11-15T09:35:28.810Z",
+      "platforms": {
+        "studio-site": {
+          "status": "success",
+          "updated": "2026-11-15T09:35:28.810Z",
+          "url": "https://somanathkhadanga.com/blog/github-actions-ubuntu-latest-26-04-migration",
+          "note": "HTTP 200"
+        },
+        "devto": {
+          "status": "success",
+          "updated": "2026-11-15T09:35:28.839Z",
+          "url": "https://dev.to/somnath_khadanga_2e5c2364/ubuntu-latest-moves-to-ubuntu-2604-a-github-actions-migration-guide-717",
+          "note": "canonical verified; tags githubactions devops cicd ubuntu; AI Fully Autonomous; no cover"
+        },
+        "hashnode": {
+          "status": "success",
+          "updated": "2026-11-15T09:37:17.324Z",
+          "url": "https://buildsaas.hashnode.dev/ubuntu-latest-moves-to-ubuntu-26-04-a-github-actions-migration-guide",
+          "note": "canonical verified in live HTML; tag github-actions; no cover"
+        }
+      }
+    },
+    "rebuild-or-repair-your-saas": {
+      "title": "",
+      "created": "2026-11-18T03:40:02.396Z",
+      "platforms": {
+        "devto": {
+          "status": "success",
+          "updated": "2026-11-18T03:40:02.396Z",
+          "url": "https://dev.to/somnath_khadanga_2e5c2364/should-you-rebuild-or-repair-your-saas-a-decision-guide-for-founders-174e",
+          "note": "in-app browser; canonical verified; tags saas startup softwareengineering architecture; AI disclosure Fully Autonomous; hero image inline"
+        },
+        "hashnode": {
+          "status": "success",
+          "updated": "2026-11-18T03:46:35.861Z",
+          "url": "https://buildsaas.hashnode.dev/should-you-rebuild-or-repair-your-saas-a-decision-guide-for-founders",
+          "note": "BuildSaas; tags saas startups software-architecture technical-debt; canonical verified in live HTML; no cover"
+        },
+        "medium": {
+          "status": "success",
+          "updated": "2026-11-18T03:53:14.063Z",
+          "url": "https://medium.com/@somnathkhadanga810/should-you-rebuild-or-repair-your-saas-a-decision-guide-for-founders-5d609f121783",
+          "note": "2026-11-18: editor HTML paste (handed over via URL hash from a site tab, since Medium's CSP blocks fetch), table as list, no hero; canonical verified; topics SaaS, Technical Debt, Startup"
+        },
+        "peerlist": {
+          "status": "success",
+          "updated": "2026-11-19T13:49:29.524Z",
+          "url": "https://peerlist.io/somanath/posts",
+          "note": "2026-11-19: Scroll post in #show, own intro, link to site post (post count 7 to 8)"
+        },
+        "facebook": {
+          "status": "success",
+          "updated": "2026-11-19T13:52:42.397Z",
+          "url": "https://www.facebook.com/profile.php?id=61591734458459",
+          "note": "2026-11-19: Buildwithsom Page (switched into Page), public, link card, no boost"
+        }
+      }
+    },
+    "nodejs-november-2026-security-release-http2-tls": {
+      "title": "",
+      "created": "2026-11-18T03:41:25.966Z",
+      "platforms": {
+        "devto": {
+          "status": "success",
+          "updated": "2026-11-18T03:41:25.967Z",
+          "url": "https://dev.to/somnath_khadanga_2e5c2364/nodejss-november-11-security-release-check-http2-tls-and-your-version-today-b7k",
+          "note": "in-app browser; canonical verified; tags node security javascript webdev; AI Fully Autonomous; no cover"
+        },
+        "hashnode": {
+          "status": "success",
+          "updated": "2026-11-18T03:49:53.217Z",
+          "url": "https://buildsaas.hashnode.dev/node-js-s-november-11-security-release-check-http-2-tls-and-your-version-today",
+          "note": "BuildSaas; tags nodejs security javascript web-development; canonical verified in live HTML; no cover"
+        },
+        "medium": {
+          "status": "success",
+          "updated": "2026-11-18T03:54:58.735Z",
+          "url": "https://medium.com/@somnathkhadanga810/node-jss-november-11-security-release-check-http-2-tls-and-your-version-today-1b70265d379f",
+          "note": "2026-11-18: editor HTML paste via URL hash from a site tab, tables as lists, no hero; canonical verified; topics Nodejs, Cybersecurity, JavaScript"
+        },
+        "peerlist": {
+          "status": "success",
+          "updated": "2026-11-20T10:16:55.635Z",
+          "url": "https://peerlist.io/somanath/posts",
+          "note": "2026-11-20: Scroll post in #show, own intro, link (post count 8 to 9)"
+        },
+        "facebook": {
+          "status": "success",
+          "updated": "2026-11-20T10:16:55.665Z",
+          "url": "https://www.facebook.com/profile.php?id=61591734458459",
+          "note": "2026-11-20: Buildwithsom Page, public, link card, no boost"
+        }
+      }
+    },
+    "mongoose-sanitizefilter-security-advisories-november-2026": {
+      "title": "",
+      "created": "2026-11-18T03:42:07.798Z",
+      "platforms": {
+        "devto": {
+          "status": "success",
+          "updated": "2026-11-18T03:42:07.798Z",
+          "url": "https://dev.to/somnath_khadanga_2e5c2364/mongooses-november-advisories-check-sanitizefilter-and-your-version-today-cki",
+          "note": "in-app browser; canonical verified; tags mongodb node security javascript; AI Fully Autonomous; no cover"
+        },
+        "hashnode": {
+          "status": "success",
+          "updated": "2026-11-18T03:49:53.245Z",
+          "url": "https://buildsaas.hashnode.dev/mongoose-s-november-advisories-check-sanitizefilter-and-your-version-today",
+          "note": "BuildSaas; tags mongodb mongoose nodejs security; canonical verified in live HTML; no cover"
+        },
+        "medium": {
+          "status": "success",
+          "updated": "2026-11-18T03:56:39.647Z",
+          "url": "https://medium.com/@somnathkhadanga810/mongooses-november-advisories-check-sanitizefilter-and-your-version-today-86ada7e9e09b",
+          "note": "2026-11-18: editor HTML paste via URL hash from a site tab, tables as lists, no hero; canonical verified; topics MongoDB, Nodejs, Cybersecurity"
+        },
+        "peerlist": {
+          "status": "success",
+          "updated": "2026-11-21T05:11:47.167Z",
+          "url": "https://peerlist.io/somanath/posts",
+          "note": "2026-11-21: Scroll post in #show, own intro, link (post count 9 to 10)"
+        },
+        "facebook": {
+          "status": "success",
+          "updated": "2026-11-21T05:11:47.193Z",
+          "url": "https://www.facebook.com/profile.php?id=61591734458459",
+          "note": "2026-11-21: Buildwithsom Page, public, link card, no boost"
+        }
+      }
+    },
+    "double-booked-seat-booking-race-condition": {
+      "title": "",
+      "created": "2026-11-18T03:42:49.089Z",
+      "platforms": {
+        "devto": {
+          "status": "success",
+          "updated": "2026-11-18T03:42:49.090Z",
+          "url": "https://dev.to/somnath_khadanga_2e5c2364/the-double-booked-seat-fixing-a-booking-race-condition-in-postgres-37bf",
+          "note": "in-app browser; canonical verified; tags postgres database systemdesign webdev; AI Fully Autonomous; no cover"
+        },
+        "hashnode": {
+          "status": "success",
+          "updated": "2026-11-18T03:49:53.268Z",
+          "url": "https://buildsaas.hashnode.dev/the-double-booked-seat-fixing-a-booking-race-condition-in-postgres",
+          "note": "BuildSaas; tags postgresql system-design concurrency databases; canonical verified in live HTML; no cover"
+        },
+        "medium": {
+          "status": "success",
+          "updated": "2026-11-18T14:07:28.111Z",
+          "url": "https://medium.com/@somnathkhadanga810/the-double-booked-seat-fixing-a-booking-race-condition-in-postgres-33aa616cf1e3",
+          "note": "2026-11-18: editor HTML paste via URL hash from a site tab, no hero; canonical verified; topics PostgreSQL, System Design, Concurrency"
+        },
+        "peerlist": {
+          "status": "success",
+          "updated": "2026-11-23T10:53:44.100Z",
+          "url": "https://peerlist.io/scroll/post/ACTHMQ6EGJ9R7NGRQF6NLLRKBBOQAA",
+          "note": "2026-11-19: posted in #show; a retry had made a duplicate. Duplicate (ACTHGNQ7K97D8NEAAFAKOQMNNENJ9P) deleted 2026-11-23 with Somnath's OK; this copy confirmed live"
+        },
+        "facebook": {
+          "status": "success",
+          "updated": "2026-11-19T13:51:46.575Z",
+          "url": "https://www.facebook.com/profile.php?id=61591734458459",
+          "note": "2026-11-19: Buildwithsom Page only (switched into Page), public, link card, no boost; personal profile not posted this run"
+        }
+      }
+    },
+    "outsource-saas-development-agency-guide": {
+      "title": "",
+      "created": "2026-11-18T03:43:30.640Z",
+      "platforms": {
+        "devto": {
+          "status": "success",
+          "updated": "2026-11-18T03:43:30.641Z",
+          "url": "https://dev.to/somnath_khadanga_2e5c2364/how-agencies-can-outsource-saas-development-without-losing-control-1blm",
+          "note": "in-app browser; canonical verified; tags saas agency softwaredevelopment management; AI Fully Autonomous; no cover"
+        },
+        "hashnode": {
+          "status": "success",
+          "updated": "2026-11-18T03:49:53.290Z",
+          "url": "https://buildsaas.hashnode.dev/how-agencies-can-outsource-saas-development-without-losing-control",
+          "note": "BuildSaas; tags saas outsourcing software-development project-management; canonical verified in live HTML; no cover"
+        },
+        "medium": {
+          "status": "success",
+          "updated": "2026-11-18T14:09:24.235Z",
+          "url": "https://medium.com/@somnathkhadanga810/how-agencies-can-outsource-saas-development-without-losing-control-e041e3ae6406",
+          "note": "2026-11-18: editor HTML paste via URL hash from a site tab, tables as lists, no hero; canonical verified; topics SaaS, Outsourcing, Software Development"
+        },
+        "peerlist": {
+          "status": "success",
+          "updated": "2026-11-23T05:42:16.599Z",
+          "url": "https://peerlist.io/somanath/posts",
+          "note": "2026-11-23: Scroll post in #show, own intro, link (post count 10 to 11)"
+        },
+        "facebook": {
+          "status": "success",
+          "updated": "2026-11-23T05:42:16.640Z",
+          "url": "https://www.facebook.com/profile.php?id=61591734458459",
+          "note": "2026-11-23: Buildwithsom Page, public, link card, no boost"
+        }
+      }
+    },
+    "claude-sonnet-4-5-retirement-migration": {
+      "title": "",
+      "created": "2026-11-20T10:19:00.279Z",
+      "platforms": {
+        "studio-site": {
+          "status": "success",
+          "updated": "2026-12-02T05:30:45.440Z",
+          "url": "https://somanathkhadanga.com/blog/claude-sonnet-4-5-retirement-migration",
+          "note": "2026-12-02: in-place update deployed (commit 0cb8618), HTTP 200 verified"
+        },
+        "devto": {
+          "status": "success",
+          "updated": "2026-11-20T10:22:13.724Z",
+          "url": "https://dev.to/somnath_khadanga_2e5c2364/claude-sonnet-45-retires-november-30-a-saas-migration-guide-41m7",
+          "note": "in-app browser; canonical verified; tags ai api webdev saas; AI Fully Autonomous; hero image inline, no cover"
+        },
+        "hashnode": {
+          "status": "success",
+          "updated": "2026-11-20T10:26:18.079Z",
+          "url": "https://buildsaas.hashnode.dev/claude-sonnet-4-5-retires-november-30-a-saas-migration-guide",
+          "note": "in-app browser; canonical verified in live HTML; tags claude ai saas; SEO title and description set; no cover"
+        },
+        "medium": {
+          "status": "skipped",
+          "updated": "2026-11-20T10:26:18.102Z",
+          "note": "due 2026-11-21 via Import (one day after Studio)"
+        }
+      }
+    },
+    "microsoft-agent-framework-pypi-compromise": {
+      "title": "",
+      "created": "2026-11-20T10:22:42.155Z",
+      "platforms": {
+        "studio-site": {
+          "status": "success",
+          "updated": "2026-11-20T10:22:42.155Z",
+          "url": "https://somanathkhadanga.com/blog/microsoft-agent-framework-pypi-compromise",
+          "note": "live HTTP 200 (commit 5a342d7, related-link fix 4948145); pushed via worktree so unpushed eb9595f stayed local"
+        },
+        "devto": {
+          "status": "success",
+          "updated": "2026-11-20T10:22:42.177Z",
+          "url": "https://dev.to/somnath_khadanga_2e5c2364/microsofts-agent-framework-package-was-hijacked-on-pypi-what-ai-saas-teams-should-check-1b4e",
+          "note": "in-app browser; canonical verified; tags security python ai devops; AI Fully Autonomous selected; hero inline, no cover"
+        },
+        "hashnode": {
+          "status": "skipped",
+          "updated": "2026-11-20T10:23:30.144Z",
+          "note": "2026-11-20: not published. Another session was using the shared in-app browser and its Hashnode draft 6b001f75 (Sonnet 4.5 guide) at the same time; stopped to avoid overwriting it. Retry in a free session; copy ready in scratchpad agent-framework-crosspost.md, canonical https://somanathkhadanga.com/blog/microsoft-agent-framework-pypi-compromise"
+        },
+        "medium": {
+          "status": "skipped",
+          "updated": "2026-11-20T10:23:30.171Z",
+          "note": "due next day (2026-11-21) via Import"
+        }
+      }
+    },
+    "pnpm-12-global-virtual-store-advisory": {
+      "title": "",
+      "created": "2026-11-23T09:19:30.367Z",
+      "platforms": {
+        "studio-site": {
+          "status": "success",
+          "updated": "2026-12-02T05:30:45.506Z",
+          "url": "https://somanathkhadanga.com/blog/pnpm-12-global-virtual-store-advisory",
+          "note": "2026-12-02: in-place update deployed (commit 0cb8618), HTTP 200 verified"
+        }
+      }
+    },
+    "postgresql-19-saas-upgrade-rehearsal": {
+      "title": "",
+      "created": "2026-11-28T05:52:53.808Z",
+      "platforms": {
+        "studio-site": {
+          "status": "success",
+          "updated": "2026-11-28T05:52:53.808Z",
+          "url": "https://somanathkhadanga.com/blog/postgresql-19-saas-upgrade-rehearsal",
+          "note": "GA refresh, commit 786b401 pushed on top of origin/main; HTTP 200 and new title confirmed 2026-11-28"
+        }
+      }
+    },
+    "otp-brute-force-attempt-limit": {
+      "title": "",
+      "created": "2026-11-28T05:55:05.555Z",
+      "platforms": {
+        "studio-site": {
+          "status": "success",
+          "updated": "2026-11-28T05:55:05.556Z",
+          "url": "https://somanathkhadanga.com/blog/otp-brute-force-attempt-limit",
+          "note": "live HTTP 200 (commit 0310216, pushed via worktree; local main left untouched); OTP reel link live on trap page"
+        },
+        "devto": {
+          "status": "success",
+          "updated": "2026-11-28T05:57:29.289Z",
+          "url": "https://dev.to/somnath_khadanga_2e5c2364/the-otp-the-ai-wrote-why-every-login-code-needs-an-attempt-limit-1ood",
+          "note": "in-app browser; canonical verified in live HTML; tags security, postgres, webdev, ai; AI disclosure: Some AI; no cover upload (file picker), hero image inline"
+        },
+        "hashnode": {
+          "status": "success",
+          "updated": "2026-11-28T05:59:39.924Z",
+          "url": "https://buildsaas.hashnode.dev/the-otp-the-ai-wrote-why-every-login-code-needs-an-attempt-limit",
+          "note": "BuildSaas; tags security, postgresql, authentication; canonical verified in live HTML; no cover (file picker)"
+        },
+        "medium": {
+          "status": "skipped",
+          "updated": "2026-11-28T06:00:42.849Z",
+          "note": "due Sun 2026-11-29 (a day later); import broken, HTML-paste fallback"
+        },
+        "hackernoon": {
+          "status": "skipped",
+          "updated": "2026-11-28T06:00:42.871Z",
+          "note": "not an original first-person piece"
+        },
+        "peerlist": {
+          "status": "success",
+          "updated": "2026-11-28T06:01:58.105Z",
+          "url": "https://peerlist.io/somanath/posts",
+          "note": "Scroll post, intro rewritten, #show; list checked before posting (no OTP post), 'Shared on Scroll' confirmed, posted once"
+        },
+        "facebook": {
+          "status": "success",
+          "updated": "2026-11-28T06:04:14.524Z",
+          "url": "https://www.facebook.com/profile.php?id=61591734458459",
+          "note": "Buildwithsom Page and personal profile (Labs/traps post), both public with link card + cover; each posted once and confirmed on the timeline"
+        },
+        "substack": {
+          "status": "success",
+          "updated": "2026-11-28T06:06:20.144Z",
+          "url": "https://somanathkhadanga.substack.com/p/this-week-the-otp-the-ai-wrote-and",
+          "note": "weekly digest, web only (email unchecked, 'Publish on web only' chosen); covers the OTP post and the PostgreSQL 19 GA guide; Monday audit post left out because it is not live"
+        },
+        "linkedin": {
+          "status": "manual",
+          "updated": "2026-11-28T06:06:20.168Z",
+          "note": "Labs/traps post: Somnath posts himself"
+        }
+      }
+    },
+    "openai-gpt-5-o3-retirement-migration": {
+      "title": "",
+      "created": "2026-12-02T05:29:58.855Z",
+      "platforms": {
+        "studio-site": {
+          "status": "success",
+          "updated": "2026-12-02T05:30:45.375Z",
+          "url": "https://somanathkhadanga.com/blog/openai-gpt-5-o3-retirement-migration",
+          "note": "2026-12-02: live HTTP 200, canonical and cover verified; batch commit 0cb8618 pushed from a worktree on origin/main (local main untouched)"
+        },
+        "devto": {
+          "status": "success",
+          "updated": "2026-12-02T05:33:05.423Z",
+          "url": "https://dev.to/somnath_khadanga_2e5c2364/openai-shuts-down-gpt-5-and-o3-on-december-11-a-saas-migration-guide-1lk2",
+          "note": "in-app browser; canonical verified; tags openai ai api saas; AI Fully Autonomous; hero image inline, no cover"
+        },
+        "hashnode": {
+          "status": "success",
+          "updated": "2026-12-02T05:37:25.857Z",
+          "url": "https://buildsaas.hashnode.dev/openai-shuts-down-gpt-5-and-o3-on-december-11-a-saas-migration-guide",
+          "note": "in-app browser; canonical verified in live HTML; tags openai ai saas; SEO title and description set; no cover"
+        },
+        "medium": {
+          "status": "skipped",
+          "updated": "2026-12-02T05:37:25.886Z",
+          "note": "due 2026-12-03 via Import (one day after Studio)"
+        }
+      }
+    },
+    "node-tar-8-security-advisories-december-2026": {
+      "title": "",
+      "created": "2026-12-02T05:30:45.187Z",
+      "platforms": {
+        "studio-site": {
+          "status": "success",
+          "updated": "2026-12-02T05:30:45.187Z",
+          "url": "https://somanathkhadanga.com/blog/node-tar-8-security-advisories-december-2026",
+          "note": "2026-12-02: live HTTP 200, canonical and cover verified; batch commit 0cb8618 pushed from a worktree on origin/main (local main untouched)"
+        },
+        "devto": {
+          "status": "success",
+          "updated": "2026-12-02T05:32:58.456Z",
+          "url": "https://dev.to/somnath_khadanga_2e5c2364/node-tars-18-security-advisories-the-fix-is-a-major-upgrade-what-to-do-today-1b69",
+          "note": "2026-12-02 in-app browser, front matter: canonical verified, cover from site URL, tags security node npm javascript, AI fully_autonomous"
+        },
+        "hashnode": {
+          "status": "success",
+          "updated": "2026-12-02T05:46:13.514Z",
+          "url": "https://buildsaas.hashnode.dev/node-tar-s-18-security-advisories-the-fix-is-a-major-upgrade-what-to-do-today",
+          "note": "2026-12-02 BuildSaas, in-app browser markdown editor; canonical verified in live HTML; tags security npm nodejs javascript; SEO title and description set; hero inline, no cover (file picker)"
+        }
+      }
+    },
+    "react2steal-nextjs-secret-theft-check": {
+      "title": "",
+      "created": "2026-12-02T05:30:45.222Z",
+      "platforms": {
+        "studio-site": {
+          "status": "success",
+          "updated": "2026-12-02T05:30:45.223Z",
+          "url": "https://somanathkhadanga.com/blog/react2steal-nextjs-secret-theft-check",
+          "note": "2026-12-02: live HTTP 200, canonical and cover verified; batch commit 0cb8618 pushed from a worktree on origin/main (local main untouched)"
+        },
+        "devto": {
+          "status": "success",
+          "updated": "2026-12-02T05:32:58.483Z",
+          "url": "https://dev.to/somnath_khadanga_2e5c2364/react2steal-unpatched-nextjs-servers-are-leaking-secrets-to-public-github-repos-1mbd",
+          "note": "2026-12-02 in-app browser, front matter: canonical verified, cover from site URL, tags nextjs security react devops, AI fully_autonomous"
+        },
+        "hashnode": {
+          "status": "success",
+          "updated": "2026-12-02T05:49:28.683Z",
+          "url": "https://buildsaas.hashnode.dev/react2steal-unpatched-next-js-servers-are-leaking-secrets-to-public-github-repos",
+          "note": "2026-12-02 BuildSaas; canonical missed on first publish, fixed by update and verified in live HTML; tags security nextjs reactjs devops; hero inline, no cover"
+        }
+      }
+    },
+    "polinrider-github-repo-poisoning-check": {
+      "title": "",
+      "created": "2026-12-02T05:30:45.250Z",
+      "platforms": {
+        "studio-site": {
+          "status": "success",
+          "updated": "2026-12-02T05:30:45.250Z",
+          "url": "https://somanathkhadanga.com/blog/polinrider-github-repo-poisoning-check",
+          "note": "2026-12-02: live HTTP 200, canonical and cover verified; batch commit 0cb8618 pushed from a worktree on origin/main (local main untouched)"
+        },
+        "devto": {
+          "status": "success",
+          "updated": "2026-12-02T05:41:22.406Z",
+          "url": "https://dev.to/somnath_khadanga_2e5c2364/polinrider-is-rewriting-github-commits-to-plant-malware-what-saas-teams-should-check-1i35",
+          "note": "2026-12-02 in-app browser, front matter: canonical verified, cover from site URL, tags security github npm devops, AI fully_autonomous"
+        },
+        "hashnode": {
+          "status": "success",
+          "updated": "2026-12-02T05:51:50.346Z",
+          "url": "https://buildsaas.hashnode.dev/polinrider-is-rewriting-github-commits-to-plant-malware-what-saas-teams-should-check",
+          "note": "2026-12-02 BuildSaas; canonical verified in live HTML; tags security github npm devops; SEO title and description set; hero inline, no cover"
+        }
+      }
+    },
+    "nginx2root-cve-2026-123007-http2-rce-patch": {
+      "title": "",
+      "created": "2026-12-02T05:30:45.278Z",
+      "platforms": {
+        "studio-site": {
+          "status": "success",
+          "updated": "2026-12-02T05:30:45.278Z",
+          "url": "https://somanathkhadanga.com/blog/nginx2root-cve-2026-123007-http2-rce-patch",
+          "note": "2026-12-02: live HTTP 200, canonical and cover verified; batch commit 0cb8618 pushed from a worktree on origin/main (local main untouched)"
+        },
+        "devto": {
+          "status": "success",
+          "updated": "2026-12-02T05:41:22.438Z",
+          "url": "https://dev.to/somnath_khadanga_2e5c2364/nginx2root-two-http2-remote-code-execution-bugs-in-nginx-and-what-to-do-today-2046",
+          "note": "2026-12-02 in-app browser, front matter: canonical verified, cover from site URL, tags nginx security devops webdev, AI fully_autonomous"
+        },
+        "hashnode": {
+          "status": "success",
+          "updated": "2026-12-02T05:53:46.130Z",
+          "url": "https://buildsaas.hashnode.dev/nginx2root-two-http-2-remote-code-execution-bugs-in-nginx-and-what-to-do-today",
+          "note": "2026-12-02 BuildSaas; canonical verified in live HTML; tags nginx security devops web-development; SEO title and description set; hero inline, no cover"
+        }
+      }
+    },
+    "litellm-cve-2026-40217-exploited-guardrail-rce": {
+      "title": "",
+      "created": "2026-12-02T05:30:45.304Z",
+      "platforms": {
+        "studio-site": {
+          "status": "success",
+          "updated": "2026-12-02T05:30:45.304Z",
+          "url": "https://somanathkhadanga.com/blog/litellm-cve-2026-40217-exploited-guardrail-rce",
+          "note": "2026-12-02: live HTTP 200, canonical and cover verified; batch commit 0cb8618 pushed from a worktree on origin/main (local main untouched)"
+        },
+        "devto": {
+          "status": "success",
+          "updated": "2026-12-02T05:41:22.461Z",
+          "url": "https://dev.to/somnath_khadanga_2e5c2364/litellms-guardrail-sandbox-escape-is-now-actively-exploited-what-to-check-today-4kma",
+          "note": "2026-12-02 in-app browser, front matter: canonical verified, cover from site URL, tags ai security llm python, AI fully_autonomous"
+        },
+        "hashnode": {
+          "status": "success",
+          "updated": "2026-12-02T09:34:50.021Z",
+          "note": "2026-12-02 BuildSaas; canonical verified in live HTML; tags security ai llm python; SEO title and description set; hero inline, no cover",
+          "url": "https://buildsaas.hashnode.dev/litellm-s-guardrail-sandbox-escape-is-now-actively-exploited-what-to-check-today"
+        }
+      }
+    },
+    "ai-inference-provider-prompt-theft-openrouter": {
+      "title": "",
+      "created": "2026-12-02T05:30:45.327Z",
+      "platforms": {
+        "studio-site": {
+          "status": "success",
+          "updated": "2026-12-02T05:30:45.328Z",
+          "url": "https://somanathkhadanga.com/blog/ai-inference-provider-prompt-theft-openrouter",
+          "note": "2026-12-02: live HTTP 200, canonical and cover verified; batch commit 0cb8618 pushed from a worktree on origin/main (local main untouched)"
+        },
+        "devto": {
+          "status": "success",
+          "updated": "2026-12-02T05:41:22.485Z",
+          "url": "https://dev.to/somnath_khadanga_2e5c2364/prompt-theft-at-ai-inference-providers-what-openrouter-users-should-check-and-rotate-today-2lee",
+          "note": "2026-12-02 in-app browser, front matter: canonical verified, cover from site URL, tags ai security llm privacy, AI fully_autonomous"
+        },
+        "hashnode": {
+          "status": "success",
+          "updated": "2026-12-02T09:36:23.900Z",
+          "note": "2026-12-02 BuildSaas; canonical verified in live HTML; tags security ai llm privacy; SEO title and description set; hero inline, no cover",
+          "url": "https://buildsaas.hashnode.dev/prompt-theft-at-ai-inference-providers-what-openrouter-users-should-check-and-rotate-today"
+        }
+      }
+    },
+    "postgresql-november-2026-security-release": {
+      "title": "",
+      "created": "2026-12-02T05:30:45.352Z",
+      "platforms": {
+        "studio-site": {
+          "status": "success",
+          "updated": "2026-12-02T05:30:45.353Z",
+          "url": "https://somanathkhadanga.com/blog/postgresql-november-2026-security-release",
+          "note": "2026-12-02: live HTTP 200, canonical and cover verified; batch commit 0cb8618 pushed from a worktree on origin/main (local main untouched)"
+        },
+        "devto": {
+          "status": "success",
+          "updated": "2026-12-02T05:41:22.509Z",
+          "url": "https://dev.to/somnath_khadanga_2e5c2364/postgresqls-november-12-security-release-52-cves-what-to-patch-and-check-today-737",
+          "note": "2026-12-02 in-app browser, front matter: canonical verified, cover from site URL, tags postgres security database devops, AI fully_autonomous"
+        },
+        "hashnode": {
+          "status": "success",
+          "updated": "2026-12-02T09:38:02.374Z",
+          "note": "2026-12-02 BuildSaas; canonical verified in live HTML; tags postgresql security database devops; SEO title and description set; hero inline, no cover",
+          "url": "https://buildsaas.hashnode.dev/postgresql-s-november-12-security-release-52-cves-what-to-patch-and-check-today"
+        }
+      }
+    },
+    "saas-technical-audit-what-it-includes": {
+      "title": "",
+      "created": "2026-12-02T05:30:45.396Z",
+      "platforms": {
+        "studio-site": {
+          "status": "success",
+          "updated": "2026-12-02T05:30:45.397Z",
+          "url": "https://somanathkhadanga.com/blog/saas-technical-audit-what-it-includes",
+          "note": "2026-12-02: live HTTP 200, canonical and cover verified; batch commit 0cb8618 pushed from a worktree on origin/main (local main untouched)"
+        },
+        "devto": {
+          "status": "success",
+          "updated": "2026-12-02T05:41:22.532Z",
+          "url": "https://dev.to/somnath_khadanga_2e5c2364/what-a-saas-technical-audit-includes-inputs-scope-report-and-fix-order-134g",
+          "note": "2026-12-02 in-app browser, front matter: canonical verified, cover from site URL, tags saas startup security architecture, AI fully_autonomous"
+        },
+        "hashnode": {
+          "status": "success",
+          "updated": "2026-12-02T09:40:10.539Z",
+          "note": "2026-12-02 BuildSaas; canonical verified in live HTML; tags saas startups security software-architecture; SEO title and description set; hero inline, no cover",
+          "url": "https://buildsaas.hashnode.dev/what-a-saas-technical-audit-includes-inputs-scope-report-and-fix-order"
+        }
+      }
+    },
+    "rescue-unfinished-saas-project": {
+      "title": "",
+      "created": "2026-12-02T05:30:45.418Z",
+      "platforms": {
+        "studio-site": {
+          "status": "success",
+          "updated": "2026-12-02T05:55:59.169Z",
+          "url": "https://somanathkhadanga.com/blog/rescue-unfinished-saas-project",
+          "note": "live via 0cb8618 batch commit; HTTP 200 on 2026-12-02"
+        },
+        "devto": {
+          "status": "success",
+          "updated": "2026-12-02T05:41:22.554Z",
+          "url": "https://dev.to/somnath_khadanga_2e5c2364/how-to-rescue-an-unfinished-saas-project-access-assessment-and-a-staged-plan-2mbg",
+          "note": "2026-12-02 in-app browser, front matter: canonical verified, cover from site URL, tags saas startup softwareengineering management, AI fully_autonomous"
+        },
+        "hashnode": {
+          "status": "success",
+          "updated": "2026-12-02T09:42:17.741Z",
+          "note": "2026-12-02 BuildSaas; canonical verified in live HTML; tags saas startups software-development project-management; SEO title and description set; hero inline, no cover",
+          "url": "https://buildsaas.hashnode.dev/how-to-rescue-an-unfinished-saas-project-access-assessment-and-a-staged-plan"
+        },
+        "facebook": {
+          "status": "success",
+          "updated": "2026-12-02T09:40:48.330Z",
+          "url": "https://www.facebook.com/profile.php?id=61591734458459",
+          "note": "2026-12-02: Buildwithsom Page, public, link card with cover, no boost; posted once, confirmed on timeline"
+        },
+        "peerlist": {
+          "status": "success",
+          "updated": "2026-12-02T09:41:47.903Z",
+          "url": "https://peerlist.io/somanath/posts",
+          "note": "2026-12-02: Scroll post in #show, own intro, link; list checked before (no rescue post), 'Shared on Scroll' confirmed, posted once"
+        },
+        "medium": {
+          "status": "manual",
+          "updated": "2026-12-02T09:41:47.931Z",
+          "note": "due 2026-12-03 (a day after site), via the new-story HTML fallback in doc/SITES.md; canonical must be set by hand"
+        }
+      }
+    },
+    "openai-aws-bedrock-ai-saas-provider-shift": {
+      "title": "",
+      "created": "2026-12-02T05:30:45.462Z",
+      "platforms": {
+        "studio-site": {
+          "status": "success",
+          "updated": "2026-12-02T05:30:45.463Z",
+          "url": "https://somanathkhadanga.com/blog/openai-aws-bedrock-ai-saas-provider-shift",
+          "note": "2026-12-02: in-place update deployed (commit 0cb8618), HTTP 200 verified"
+        }
+      }
+    },
+    "regional-ai-inference-data-residency-saas": {
+      "title": "",
+      "created": "2026-12-02T05:30:45.484Z",
+      "platforms": {
+        "studio-site": {
+          "status": "success",
+          "updated": "2026-12-02T05:30:45.485Z",
+          "url": "https://somanathkhadanga.com/blog/regional-ai-inference-data-residency-saas",
+          "note": "2026-12-02: in-place update deployed (commit 0cb8618), HTTP 200 verified"
+        }
+      }
+    },
+    "rate-limiter-five-bugs-system-design": {
+      "title": "",
+      "created": "2026-12-03T16:03:08.221Z",
+      "platforms": {
+        "studio-site": {
+          "status": "success",
+          "updated": "2026-12-03T16:03:08.221Z",
+          "url": "https://somanathkhadanga.com/blog/rate-limiter-five-bugs-system-design",
+          "note": "commit ed0c0f9 pushed onto origin/main from a clean worktree; live 200"
+        },
+        "devto": {
+          "status": "success",
+          "updated": "2026-12-03T16:04:47.108Z",
+          "url": "https://dev.to/somnath_khadanga_2e5c2364/five-ways-a-redis-rate-limiter-breaks-and-the-rule-behind-most-of-them-39aj",
+          "note": "front matter; canonical verified in live HTML; cover via URL; tags systemdesign, redis, webdev, programming; AI disclosure: some_ai (shows AI-assisted)"
+        },
+        "hashnode": {
+          "status": "success",
+          "updated": "2026-12-03T16:07:14.933Z",
+          "url": "https://buildsaas.hashnode.dev/five-ways-a-redis-rate-limiter-breaks-and-the-rule-behind-most-of-them",
+          "note": "BuildSaas; tags system-design, redis, backend; canonical ticked by real click and verified in live HTML; no cover (file picker)"
+        },
+        "medium": {
+          "status": "skipped",
+          "updated": "2026-12-03T16:07:14.958Z",
+          "note": "due Fri 2026-12-04 (a day later); import broken, HTML-paste fallback"
+        },
+        "hackernoon": {
+          "status": "skipped",
+          "updated": "2026-12-03T16:07:14.984Z",
+          "note": "not an original first-person piece"
+        },
+        "linkedin": {
+          "status": "manual",
+          "updated": "2026-12-03T16:07:15.011Z",
+          "note": "Labs/traps post: Somnath posts himself"
+        },
+        "peerlist": {
+          "status": "success",
+          "updated": "2026-12-03T16:09:39.716Z",
+          "url": "https://peerlist.io/somanath/posts",
+          "note": "Scroll post, intro rewritten, #show; 'Shared on Scroll' confirmed and shown at top of feed; posted once. Also shared on daily.dev (composer Share a link, toast confirmed; daily.dev not in log platform list)"
+        },
+        "facebook": {
+          "status": "success",
+          "updated": "2026-12-03T16:12:58.451Z",
+          "url": "https://www.facebook.com/profile.php?id=61591734458459",
+          "note": "Buildwithsom Page and personal profile (Labs/traps post), both public with link card + cover; each posted once and confirmed on the timeline (Page composer closed once mid-flow; draft reopened and posted, no duplicate). X skipped: sign-in never confirmed"
+        },
+        "substack": {
+          "status": "success",
+          "updated": "2026-12-03T16:14:28.982Z",
+          "url": "https://somanathkhadanga.substack.com/p/this-week-five-ways-a-rate-limiter",
+          "note": "weekly digest, web only (email unticked, 'Publish on web only' chosen); covers the rate limiter post, the rescue buyer post and the GPT-5 migration guide; all links 200 before publishing"
+        }
+      }
+    },
+    "vite-dev-server-rce-cve-2026-140097-exploited": {
+      "title": "",
+      "created": "2026-12-12T16:33:36.421Z",
+      "platforms": {
+        "studio-site": {
+          "status": "success",
+          "updated": "2026-12-12T16:40:44.047Z",
+          "note": "commit 6bed6dd pushed on top of origin/main (brief only); guard PASS",
+          "url": "https://somanathkhadanga.com/blog/vite-dev-server-rce-cve-2026-140097-exploited"
+        },
+        "devto": {
+          "status": "success",
+          "updated": "2026-12-12T16:42:11.142Z",
+          "url": "https://dev.to/somnath_khadanga_2e5c2364/vite-dev-server-rce-cve-2026-140097-is-now-exploited-what-to-check-today-5382",
+          "note": "canonical verified; cover via URL; tags vite, security, javascript, webdev"
+        },
+        "hashnode": {
+          "status": "success",
+          "updated": "2026-12-12T16:45:11.372Z",
+          "url": "https://buildsaas.hashnode.dev/vite-dev-server-rce-cve-2026-140097-is-now-exploited-what-to-check-today",
+          "note": "canonical verified with curl; no cover (upload needs a file picker); tags vite, security, javascript, web-development"
+        },
+        "medium": {
+          "status": "skipped",
+          "updated": "2026-12-12T16:45:11.394Z",
+          "note": "next day via Import, per plan"
+        }
+      }
+    },
+    "api-call-inside-database-transaction": {
+      "title": "",
+      "created": "2026-12-12T16:36:50.130Z",
+      "platforms": {
+        "studio-site": {
+          "status": "success",
+          "updated": "2026-12-12T16:36:50.133Z",
+          "url": "https://somanathkhadanga.com/blog/api-call-inside-database-transaction",
+          "note": "2026-12-12: commit e01054d pushed onto origin/main from a clean worktree after publish-guard PASS; live HTTP 200, canonical and og:image verified"
+        },
+        "devto": {
+          "status": "success",
+          "updated": "2026-12-12T16:38:07.302Z",
+          "url": "https://dev.to/somnath_khadanga_2e5c2364/your-transaction-rolled-back-the-charge-didnt-2p0b",
+          "note": "2026-12-12 in-app browser, front matter; canonical verified in live HTML; cover via site URL; tags postgres database systemdesign webdev; AI disclosure some_ai"
+        },
+        "hashnode": {
+          "status": "success",
+          "updated": "2026-12-12T16:42:26.383Z",
+          "url": "https://buildsaas.hashnode.dev/your-transaction-rolled-back-the-charge-didn-t",
+          "note": "2026-12-12 BuildSaas; tags postgresql database system-design backend; SEO title and description set; canonical ticked by real click, typed, verified in live HTML; hero inline, no cover (file picker)"
+        },
+        "peerlist": {
+          "status": "success",
+          "updated": "2026-12-12T16:44:05.311Z",
+          "url": "https://peerlist.io/somanath/posts",
+          "note": "2026-12-12: Scroll post in #show, own intro, link; list checked before (no existing post), 'Shared on Scroll!' confirmed, posted once. Also shared on daily.dev (Share a link with own comment; confirmed once on app.daily.dev/somanathkhadanga/posts; daily.dev not in log platform list). Indie Hackers skipped: account cannot publish yet (open to established members)"
+        },
+        "hackernoon": {
+          "status": "skipped",
+          "updated": "2026-12-12T16:44:05.335Z",
+          "note": "not an original first-person piece"
+        },
+        "facebook": {
+          "status": "success",
+          "updated": "2026-12-12T16:46:42.356Z",
+          "url": "https://www.facebook.com/profile.php?id=61591734458459",
+          "note": "2026-12-12: Buildwithsom Page and personal profile (Labs/traps post), both public with link card + cover; each posted once and confirmed on the timeline. X skipped: sign-in never confirmed"
+        },
+        "substack": {
+          "status": "success",
+          "updated": "2026-12-12T16:47:58.194Z",
+          "url": "https://somanathkhadanga.substack.com/p/this-week-the-charge-a-rollback-cant",
+          "note": "2026-12-12: weekly digest, web only ('Send via email' unchecked, 'Publish on web only' chosen); covers this post only (India vs US buyer post dropped: not live, HTTP 500); live 200"
+        },
+        "medium": {
+          "status": "manual",
+          "updated": "2026-12-12T16:47:58.218Z",
+          "note": "due 2026-12-13 (a day after the site); Import is broken from the in-app browser, use the new-story HTML fallback in doc/SITES.md and set the canonical by hand"
+        },
+        "linkedin": {
+          "status": "manual",
+          "updated": "2026-12-12T16:47:58.240Z",
+          "note": "Labs/traps post: Somnath posts himself"
+        }
+      }
+    },
+    "nextjs-16-5-upgrade-guide": {
+      "title": "",
+      "created": "2026-12-12T16:45:47.743Z",
+      "platforms": {
+        "studio-site": {
+          "status": "success",
+          "updated": "2026-12-12T16:45:47.744Z",
+          "url": "https://somanathkhadanga.com/blog/nextjs-16-5-upgrade-guide",
+          "note": "commit 89d8b18, pushed from worktree on origin/main; guard PASS"
+        },
+        "devto": {
+          "status": "success",
+          "updated": "2026-12-13T03:42:05.592Z",
+          "url": "https://dev.to/somnath_khadanga_2e5c2364/nextjs-165-upgrade-guide-what-changes-what-to-test-how-to-roll-back-3bnn",
+          "note": "in-app browser; canonical verified in live HTML; tags nextjs react webdev javascript; cover via cover_image URL; AI Fully Autonomous"
+        }
+      }
+    },
+    "nextjs-december-2026-security-release-16-5": {
+      "title": "",
+      "created": "2026-12-12T16:45:47.772Z",
+      "platforms": {
+        "studio-site": {
+          "status": "success",
+          "updated": "2026-12-12T16:45:47.772Z",
+          "url": "https://somanathkhadanga.com/blog/nextjs-december-2026-security-release-16-5",
+          "note": "commit 89d8b18 with the 16.5 guide; updated to 16.5.1 on 2026-12-12; guard PASS"
+        }
+      }
     }
   }
 }

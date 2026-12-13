@@ -8,6 +8,9 @@ Weekly practical upgrade / migration / fix guide. Not a published post. `draft-r
 | 2026-11-04 | Prisma Accelerate retires December 1: SaaS migration guide | `prisma-accelerate-retirement-migration` | Accelerate retirement on 2026-12-01; Prisma ORM 6 security patches end 2026-11-19; `prisma@latest` is the ORM 8 RC. Sources: [Prisma changelog 2026-10-02](https://www.prisma.io/changelog/2026-10-02), [Connect without Accelerate](https://www.prisma.io/docs/postgres/database/switch-from-accelerate), [Keep your existing database](https://www.prisma.io/docs/accelerate/keep-your-database), [Connection pooling](https://www.prisma.io/docs/postgres/database/connection-pooling), [Release status](https://www.prisma.io/docs/orm/release-status), npm dist-tags | draft-ready | validate:blog passed (1,975 prose words, 3 internal blog links, metaTitle 57, description 159, 3 FAQ); lint: 0 errors from this post (776 pre-existing errors elsewhere, untouched); `npx next build` passed (postbuild IndexNow hook skipped), page prerendered (build ran before three small wording edits; validate:blog re-run after them) | New post, diagram cover. Local and uncommitted. See notes below. |
 | 2026-11-11 | `ubuntu-latest` moves to Ubuntu 26.04 in GitHub Actions: migration guide | `github-actions-ubuntu-latest-26-04-migration` | `ubuntu-latest` label migrates from Ubuntu 24.04 to 26.04 between 2026-10-19 and 2026-11-19 (26.04 images GA 2026-09-17). Sources: [GitHub changelog 2026-09-17](https://github.blog/changelog/2026-09-17-ubuntu-26-generally-available-and-latest-migration/), [runner-images #14748](https://github.com/actions/runner-images/issues/14748), [#14747](https://github.com/actions/runner-images/issues/14747), [Ubuntu 24.04 software list](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md), [Ubuntu 26.04 software list](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2604-Readme.md), [Ubuntu 22.04 deprecation #14254](https://github.com/actions/runner-images/issues/14254), [runner-images README policy](https://github.com/actions/runner-images) | draft-ready | validate:blog passed (2,034 prose words, 3 internal blog links, metaTitle 55, description 158, 3 FAQ); lint: 776 errors, same pre-existing count, none from this post; `npx next build` passed (postbuild IndexNow hook skipped), page prerendered | New post, diagram cover. Local and uncommitted. See notes below. |
 | 2026-11-18 | Claude Sonnet 4.5 retires November 30: SaaS migration guide | `claude-sonnet-4-5-retirement-migration` | `claude-sonnet-4-5-20250929` deprecated 2026-09-30, retired 2026-11-30 on Anthropic-operated platforms; replacement `claude-sonnet-5-5`. Sources: [Anthropic model deprecations](https://platform.claude.com/docs/en/about-claude/model-deprecations), [Sonnet 5.5 migration guide](https://platform.claude.com/docs/en/models/sonnet-5-5/migration-guide), [API parameter deprecations](https://platform.claude.com/docs/en/about-claude/model-deprecations#api-parameter-deprecations), [API version 2026-10-21 migration](https://platform.claude.com/docs/en/api/migration-2026-10-21) (read, not linked), [Bedrock model lifecycle](https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle.html) | published | validate:blog passed (2,198 prose words, 4 internal blog links, metaTitle 56, description 146, 3 FAQ); lint: 776 errors, same pre-existing count, none from this post; `npx next build` passed (postbuild IndexNow hook skipped), page prerendered (build ran before a ~100-word trim; validate:blog re-run after it) | New post, diagram cover. Local and uncommitted. See notes below. |
+| 2026-11-25 | PostgreSQL 19 is out: SaaS upgrade guide (**refresh**) | `postgresql-19-saas-upgrade-rehearsal` | PostgreSQL 19.0 released 2026-11-19; PostgreSQL 14 support ended 2026-11-12. Sources: [release announcement](https://www.postgresql.org/about/news/postgresql-19-released-3449/), [19 release notes](https://www.postgresql.org/docs/19/release-19.html), [versioning](https://www.postgresql.org/support/versioning/), [pg_upgrade](https://www.postgresql.org/docs/19/pgupgrade.html), [upgrading](https://www.postgresql.org/docs/19/upgrading.html), [logical replication restrictions](https://www.postgresql.org/docs/19/logical-replication-restrictions.html), [18 release notes](https://www.postgresql.org/docs/18/release-18.html), [18.6 notes](https://www.postgresql.org/docs/release/18.6/) and [btree_gist](https://www.postgresql.org/docs/19/btree-gist.html) (read, not linked), [RDS preview](https://aws.amazon.com/about-aws/whats-new/2026/11/postgresql-19-amazon-rds-database-preview-environment/), [Azure versions](https://learn.microsoft.com/en-us/azure/postgresql/configure-maintain/concepts-supported-versions), [Neon compatibility](https://neon.com/docs/reference/compatibility) | published | validate:blog passed (2,173 prose words, 6 internal blog links, metaTitle 46, description 153, 3 FAQ); lint: 776 errors, same pre-existing count, none from this post; `npx next build` passed (postbuild IndexNow hook skipped), page prerendered (one sentence reworded after the build; validate:blog re-run) | Refresh in place: URL and original date 2026-09-11 kept, `updated` 2026-11-25, existing cover reused. Published to the Studio site 2026-11-28 (commit 786b401, HTTP 200). See notes below. |
+| 2026-12-02 | OpenAI shuts down GPT-5 and o3 on December 11: SaaS migration guide | `openai-gpt-5-o3-retirement-migration` | `gpt-5`, `gpt-5-mini`, `gpt-5-nano`, `gpt-5-pro`, `o3`, `o3-pro` (and dated snapshots) shut down 2026-12-11 (notice 2026-06-11). Replacements `gpt-6.2-sol`, `gpt-6.1-terra`, `gpt-6-luna`, Sol `reasoning.mode: pro`. Sources: [OpenAI deprecations](https://developers.openai.com/api/docs/deprecations), [GPT-6.2 migration quickstart](https://developers.openai.com/api/docs/guides/latest-model), [reasoning guide](https://developers.openai.com/api/docs/guides/reasoning), [flex processing](https://developers.openai.com/api/docs/guides/flex-processing), [prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching), [List models](https://developers.openai.com/api/reference/resources/models/methods/list), model pages for gpt-5 / gpt-5-mini / gpt-5-nano / gpt-5-pro / o3 / o3-pro / gpt-6.2-sol / gpt-6.1-terra / gpt-6-luna (read, not linked) | published | validate:blog passed (2,200 prose words after a trim, 5 internal blog links, metaTitle 56, description 151, 3 FAQ); lint: 776 errors, same pre-existing count, none from this post (the MDX file itself: 0 errors, 1 warning); `npx next build` passed (postbuild IndexNow hook skipped), page prerendered (build ran before a ~65-word trim; validate:blog re-run after it) | New post, diagram cover. Local and uncommitted. See notes below. |
+| 2026-12-11 | Next.js 16.5 upgrade guide: what changes, what to test, how to roll back | `nextjs-16-5-upgrade-guide` | Next.js 16.5.0 released 2026-12-02, 16.5.1 on 2026-12-10; Dec 15 security release announced for the 16.5.x line. Sources: [16.5 release post](https://nextjs.org/blog/next-16-5), [Version 16 upgrade guide](https://nextjs.org/docs/app/guides/upgrading/version-16), [turbopackGc](https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopackGc), [use cache: remote](https://nextjs.org/docs/app/api-reference/directives/use-cache-remote), [agent upgrade](https://nextjs.org/docs/app/guides/upgrading/agent-upgrade), [v16.5.1 release](https://github.com/vercel/next.js/releases/tag/v16.5.1), [Dec 15 notice](https://nextjs.org/blog/upcoming-nextjs-security-release-december-2026) | draft-ready | validate:blog passed (2,172 prose words, 5 internal blog links, metaTitle 51, description 154, 3 FAQ); lint: 776 errors, same pre-existing count, none in the post; `npx next build` passed (run directly, so the postbuild IndexNow hook didn't run), page prerendered | New post. Cover generated (diagram). Links to the uncommitted `nextjs-december-2026-security-release-16-5` draft; see notes. |
 
 ## 2026-11-01 notes
 
@@ -118,3 +121,123 @@ Claude Sonnet 4.5 (`claude-sonnet-4-5-20250929`) is retired on November 30, 2026
 3. Silent changes: thinking runs by default (so `content[0].text` can be the wrong block), about 30% more tokens for the same text, pricier images, and text between tool calls now arrives as thinking blocks.
 4. Find usage first: Console usage export by API key and model, a grep for model IDs and settings, and any model names stored in tenant config or flags.
 5. Plan: centralise the model ID, fix the request shape, set effort explicitly, evaluate outputs and cost, roll out per workload. After Nov 30, rolling back to 4.5 is not possible. Full guide: <canonical URL>
+
+## 2026-11-25 notes
+
+**Topic choice.** PostgreSQL 19 went GA on Nov 19 and the existing post still said "Beta 3, not ready for production", so this is a refresh, as the Nov 4, 11 and 18 notes planned. New product (Postgres) and new type (major-version upgrade) after last week's AI model retirement.
+
+**Overrides the daily check's recommendation.** The Nov 23 and 24 news logs call the OpenAI Dec 11 removal (gpt-5, gpt-5-mini, gpt-5-nano, gpt-5-pro, o3, o3-pro) the strong pick for this slot. It would be the same type as last week (AI model retirement), which the rotation rule forbids. **Pick for Wed Dec 2**, nine days before the cutoff. If you want it sooner, ask for it as a live-session post. OpenAI's deprecations page was not read in this run; the dates come from those logs and a search result, and search results disagreed on replacement model names.
+
+**Rejected this week.**
+- OpenAI Dec 11 removal: rotation rule, see above.
+- pnpm 12.23.0 / 11.29.0: already covered in the pnpm brief.
+- Prisma 8: not checked again in this run; the Nov 24 log has it at rc.35.
+- A broad search for other November breaking changes (Next.js, TypeScript, Stripe, Vercel, Chrome) returned nothing usable. Those changelogs were not read one by one.
+
+**What changed in the post.** Rewritten from a Beta 3 rehearsal to a GA upgrade guide: new title, metaTitle, description, tags and FAQ; support table, provider status, blockers, quiet behavior changes, reindex cases, pre-flight SQL, upgrade-path table, rollback table by transfer mode. `primaryKeyword` unchanged.
+
+**Two claims in the live post were wrong for the final release and are gone.** It listed "online checksum changes" as a PostgreSQL 19 feature (the 19 docs still describe enabling checksums as an initdb or offline operation), and it suggested sequence replication could help the upgrade (REFRESH SEQUENCES needs a publisher on 19 or later, so it does not help when the old server is the publisher). **The live page keeps both until this is deployed.**
+
+**SQL check.** The post's SQL was run on a throwaway local PostgreSQL 17 cluster (deleted afterwards): the `btree_gist` query found both a plain index and one owned by an exclusion constraint, and the CONCURRENTLY swap worked. Nothing was run on PostgreSQL 19 itself. `pg_upgrade`, `vacuumdb` and `initdb` commands come from the docs and were not run.
+
+**Inference, not stated by PostgreSQL.** The `256 -> 512` lock example (derived from "must now be doubled"); dashboards going silent after renames; exclusion constraints having to be recreated with `inet_ops`; reverse logical replication as a fallback; the "sensible next step" column (labelled as our recommendation). `datlocprovider` "from PostgreSQL 15" is general knowledge, not looked up in this run.
+
+**Recheck before publishing.**
+- Provider status (RDS preview, Azure preview in East Asia, Neon) was read on Nov 25 and will move. Cloud SQL's page listed nothing above 18 and Supabase's upgrade page did not mention 19, so the post leaves both out.
+- Whether a 19.1 exists, and any reported 19.0 regressions (not searched).
+- The related Postgres security brief (`postgresql-november-2026-security-release`) is still uncommitted, so this post does not link to it. If that brief ships first or together, link it from "Patch your current major first".
+- Two posts still use the old title as link text and need a one-line edit: `prisma-accelerate-retirement-migration.mdx` line 206 (live) and `postgresql-november-2026-security-release.mdx` line 99 (uncommitted). Not changed in this run. The links themselves work.
+- `src/content/assistant/blogs.json` still has the old title for this post (and for the Node.js 26 refresh). Not changed in this run; its generator was not found.
+- Cover: kept (text "POSTGRES 19 REHEARSAL", Check / Load / Rollback). Still accurate. No API call.
+
+**Draft dev.to / Hashnode intro (not posted).**
+PostgreSQL 19 was released on November 19, 2026. Some schemas stop pg_upgrade outright, JIT and lock defaults changed, and the new sequence replication does not help you move from an older version. This guide gives SaaS teams pre-flight queries, an upgrade path by recovery model, a test plan and a rollback that still works after cutover.
+
+**Draft X thread outline (not posted).**
+1. PostgreSQL 19 is out (Nov 19, 2026). PostgreSQL 14 got its last release on Nov 12. If you are on 14, move to a supported version soon; it does not have to be 19.
+2. pg_upgrade refuses clusters with btree_gist indexes on inet/cidr, because those indexes can miss rows. Check exclusion constraints too, not only plain indexes.
+3. Quiet changes: JIT off by default, standard_conforming_strings always on, json_array() over no rows returns [] instead of NULL, explicit max_locks_per_transaction values need doubling.
+4. Sequence replication does not help this upgrade. Refreshing sequences needs the publisher on 19+, and your old server is the publisher. Set the values yourself at cutover.
+5. Rollback depends on mode: copy and clone keep the old cluster usable, link makes it unsafe once 19 starts, swap can during the upgrade. After writes open, going back loses them. Full guide: <canonical URL>
+
+**Published 2026-11-28 (live session, after approval).** Before publishing, the versioning page was checked again: still 19.0, no 19.1. Local `main` had diverged from `origin/main` (ahead 4, behind 9). Three of the local commits were already on origin as rebased copies; the fourth, `eb9595f` (PaperChai links pointed at the Kritvani domains), is **local only and was not pushed**. To keep it out, the post was committed in a separate worktree on top of `origin/main` (786b401) and pushed. Local `main` was left as it was. Live URL returned 200 with the new title about 3 minutes after the push. Dev.to, Hashnode, Medium (a day later via Import), daily.dev and X not done.
+
+## 2026-12-02 notes
+
+**Topic choice.** The Nov 25 notes picked this for today, and the daily news log has flagged it since Nov 18. It rotates product (OpenAI after PostgreSQL) and type (model retirement after a major-version upgrade; the last retirement guide was Anthropic on Nov 18, two slots ago). No existing post covers the Dec 11 shutdown. `gpt-6-sol-luna-saas-model-routing` covers adopting GPT-6, not migrating off GPT-5/o3, so the new post links to it rather than refreshing it.
+
+**Angle.** Changing only the model ID breaks or gets more expensive in ways the migration docs spell out: tool calling needs the Responses API on Sol and Terra (Luna only with effort `none` on Chat Completions); Sol rejects effort `none` and the guide says to replace `minimal` with `low`; sampling parameters rejected; pro models become `reasoning.mode: pro`; no Flex on Sol; top-level `instructions` billed uncached on 6.2; `prompt_cache_retention` replaced by `prompt_cache_options.ttl`; new cache-write charges; list prices (gpt-5-mini $0.25/$2 to Terra $1/$5).
+
+**Rejected this week.**
+- Next.js 16.5: still release candidate (16.5.0-rc.4 on npm, Dec 1). Good pick once stable, and Next.js is a different product from this week's.
+- OpenAI Jan 14, 2027 GPT-4o / GPT-4.1 shutdowns and Jan 6 TTS / Jan 20 realtime/audio: mentioned in a "next on the list" section, not their own post. A later slot could cover the Jan 14 wave.
+- Gemini 2.5 Pro/Flash redirect on Dec 1: already happened, and requests are rerouted rather than failing.
+- React 19.3.1, TypeScript, Prisma: no new release that needs action found this run (npm dist-tags only; changelogs not read one by one).
+
+**Judgment calls and inference (not stated by OpenAI).**
+- "Expect calls to fail" after shutdown: OpenAI's wording is "no longer accepts requests through the standard API". The exact error code was not documented.
+- Suggesting Luna as an alternative for `gpt-5-mini` workloads is our recommendation; the post says OpenAI recommends Terra.
+- "Aim to finish by around Dec 8", "50 to 200 saved inputs" (labelled illustrative), the 60-day CI check, and the batch-near-cutoff warning are advice, not OpenAI statements.
+- Whether the retiring models supported Flex was not checked. The post only says Flex is unavailable on Sol (from the Flex guide) and that Luna lists it.
+- o3 pricing left out of the cost table: its model page shows two different price tables and it was unclear which applies. gpt-5-pro/o3-pro vs Sol pro mode cost not compared (pro mode is billed per token at Sol rates).
+- Cloud-provider dates (Azure, Bedrock) not looked up; the post says it does not cover them.
+- The TypeScript before/after snippet was not run. Field names come from OpenAI's migration and reasoning guides. The grep command was not run against a real project.
+
+**Recheck before publishing.**
+- Publishing after ~Dec 5 makes "nine days" and the Dec 8 target wrong; after Dec 11 the post needs reframing ("requests now fail").
+- The deprecations table and replacement names, read Dec 2. Replacement names have changed before (older notices point at gpt-5.6-* models).
+- Prices were read from model pages Dec 2.
+- Cover: generated once (diagram: "GPT-5 and o3 shut down Dec 11", nodes Find calls / Fix requests / Test outputs / Roll out). Text spelled correctly, generic icons, no brand marks. One API call.
+
+**Draft dev.to / Hashnode intro (not posted).**
+OpenAI shuts down gpt-5, gpt-5-mini, gpt-5-nano, gpt-5-pro, o3 and o3-pro on December 11, 2026. Their replacements (GPT-6.2 Sol, GPT-6.1 Terra, GPT-6 Luna) need the Responses API for most tool calling, reject some old reasoning and sampling settings, and bill prompt caching differently. This guide shows how to find every call, fix the request shape, compare costs, test and roll out before the cutoff.
+
+**Draft X thread outline (not posted).**
+1. OpenAI shuts down gpt-5, gpt-5-mini, gpt-5-nano, gpt-5-pro, o3 and o3-pro on Dec 11, 2026, snapshots included. Replacements: gpt-6.2-sol, gpt-6.1-terra, gpt-6-luna, and Sol with `reasoning.mode: pro` for the pro models.
+2. A model-ID swap often isn't enough. Sol and Terra need the Responses API for tool calling. Luna does function calling on Chat Completions only with effort `none`.
+3. Settings that change: Sol rejects effort `none` (use `low` instead of `minimal`), temperature/top_p are rejected, and Flex isn't available on Sol.
+4. Cost: gpt-5-mini is $0.25/$2 per 1M tokens; Terra is $1/$5. New models also bill cache writes, and top-level `instructions` on 6.2 are billed uncached. Move them into a developer message.
+5. Plan: usage by model, `shutdown_date` from /v1/models, grep, centralise the model ID, replay real inputs, roll out per workload by ~Dec 8. After Dec 11 there's nothing to roll back to. Full guide: <canonical URL>
+
+**Published 2026-12-02 (live session, after approval).** The post and cover had already been committed and pushed by another session's batch commit `0cb8618` ("publish pending posts (Nov 17 - Dec 2 batch)"), byte-identical to this draft, so no new commit was made. Production deployment for 0cb8618 built in about 2 minutes; the live URL then returned 200 with the correct title, canonical and cover (the batch's other new posts, which returned 500 during the build, also return 200 now). Dev.to: https://dev.to/somnath_khadanga_2e5c2364/openai-shuts-down-gpt-5-and-o3-on-december-11-a-saas-migration-guide-1lk2 (canonical verified). Hashnode: https://buildsaas.hashnode.dev/openai-shuts-down-gpt-5-and-o3-on-december-11-a-saas-migration-guide (canonical verified). Medium due Dec 3 via Import. daily.dev and X not done.
+
+## 2026-12-11 notes
+
+Run date is Dec 11 (Friday). The Wednesday Dec 9 slot didn't run, and this run was started by hand ("Try again"). No catch-up post was made.
+
+**Topic choice.** Next.js 16.5 went stable on Dec 2 (the Dec 2 notes rejected it while it was still an RC). It rotates both product (Next.js after OpenAI) and type (minor-version upgrade after two model retirements). It is also time-sensitive: the Dec 15 security release ships on the 16.5.x line. No existing post serves "how to upgrade to 16.5". `nextjs-december-2026-security-release-16-5` is a patch-day brief, `nextjs-turbopack-build-cache-ci-guide` covers the 16.3 CI cache, and `nextjs-16-app-router-caching-changes-saas` covers 16.0. So this is a new post that links to all three instead of refreshing one.
+
+**Angle.** The release post has no breaking-changes section. The upgrade guide lists one removal (`experimental.lockDistDir`). The real risks are behavioural: `turbopackGc` is now on by default (three-day root TTL), and `'use cache: remote'` keys no longer include the build ID. That means a deploy is no longer an implicit cache flush, so the post focuses on auditing cached functions.
+
+**Rejected this week.**
+- Node.js Dec 9 security release: already covered by the Dec 10 news brief draft.
+- OpenAI Jan 14, 2027 GPT-4o / GPT-4.1 shutdowns: AI API two weeks running, and a third retirement-type guide in a row.
+- Stripe, TypeScript, Vercel, GitHub Actions: one broad search found no new action-required change. Changelogs weren't read one by one.
+
+**Judgment calls (ours, not Next.js statements).**
+- Pinning `next@16.5.1` with `eslint-config-next@16.5.1`. Matching eslint-config-next is our convention. `eslint-config-next@16.5.1` exists on npm, and `next` `latest` was checked on Dec 11.
+- Invalidation advice for cached functions (`revalidateTag` in the release, or a version constant in the function) is our recommendation and is labelled so in the post.
+- The prefetch-traffic warning, the tenant-identifier test, and "a `security` policy can be a reasonable default" are advice.
+- The inventory `grep` and the commands weren't run against a real project.
+- Benchmarks are quoted as Vercel's published figures (cold compile 183s to 44s, peak memory -38%, 6-27% across five other apps), with the machine described.
+- "Partial Prefetching" appears in the post's intro but has no section of its own. It's left out of the guide.
+
+**Recheck before publishing.**
+- The post links to `/blog/nextjs-december-2026-security-release-16-5`, which is still **untracked/uncommitted**. Publish both together, or remove that link (intro sentence, "Who needs to pay attention" bullet, Related Reading).
+- If this goes live after Dec 15, reframe the intro: the patch will be out, so name the patched 16.5.x version.
+- Whether a 16.5.2 exists, and whether `next upgrade` is still canary-only.
+- Cover: generated once (diagram: "Next.js 16.5 upgrade", Inventory / Upgrade / Audit cache / Test / Roll out). Text spelled correctly, generic icons, no brand marks. One API call.
+
+**Draft dev.to / Hashnode intro (not posted).**
+Next.js 16.5 shipped on December 2, and the December 15 security release lands on the 16.5.x line, so most teams need to upgrade soon. On paper it is a small upgrade with one removed flag. But disk cache cleanup is now on by default, and `'use cache: remote'` entries can now survive a deploy. This guide covers the upgrade steps, the cache audit, a test plan and a rollback.
+
+**Draft X thread outline (not posted).**
+1. Next.js 16.5 is out (Dec 2), and 16.5.1 followed on Dec 10. The Dec 15 security release ships on the 16.5.x line. If you're on 16.4 or older, that patch is a minor upgrade for you.
+2. Only one removal: `experimental.lockDistDir`, and its `false` opt-out is gone. One new default: Turbopack disk cache GC is now on, and roots unused for 3 days are removed.
+3. The one to audit: `'use cache: remote'` keys now come from the function's code, the Next.js version and the env vars it reads, not the build ID. A deploy no longer flushes the cache. Schema or API changes need explicit invalidation.
+4. Cross-deploy reuse is turned off for webpack builds, dynamic `process.env[...]` reads and in-memory handlers. Use `next build --analyze` to compare bundles in one pass.
+5. Target 16.5.1 (it fixes node-file-trace on Ubuntu 26.04 runners). Pin the old lockfile for rollback, and include the Next.js version in your CI cache key. Full guide: <canonical URL>
+
+**Validation.** See the table row. Nothing committed, pushed or published.
+
+**Published 2026-12-12 (live session, after approval: "Publish both").** Published together with the security brief `nextjs-december-2026-security-release-16-5`. Before publishing, the brief was updated: 16.5.0 changed to 16.5.1 (now `latest` on npm), `updated` set to 2026-12-12, and a link to this guide added. The Dec 15 notice was re-read and is unchanged (same date, 16.5.x line only, no edits). Local `main` has diverged (ahead 6, behind 14), so the two posts were committed in a separate worktree on top of `origin/main`. The guard (local copy of `scripts/publish-guard.mjs`, which isn't on origin yet) passed both. The first push was rejected because `e01054d` had landed upstream; the commit was rebased (no conflicts, no force push) and pushed as `89d8b18`. Both live URLs return 200 with the correct title and canonical; the cover returns 200. Local `main` was left untouched; the local commits (including `eb9595f`) are still unpushed. Dev.to, Hashnode, Medium, daily.dev and X: not done, waiting on approval.
