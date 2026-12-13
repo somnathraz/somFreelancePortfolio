@@ -4,7 +4,7 @@ metaTitle: "Mongoose sanitizeFilter Vulnerability: What to Patch"
 description: "Five Mongoose advisories went public on November 10, one critical. See which versions fix them, who is exposed, and how to check node-forge at the same time."
 primaryKeyword: "Mongoose sanitizeFilter vulnerability"
 date: "2026-11-11"
-updated: "2026-11-11"
+updated: "2026-12-04"
 author: "Somanath Khadanga"
 readTime: "6 min read"
 category: "Security"
@@ -23,6 +23,19 @@ relatedService: "/services/production-readiness-upgrade"
 On November 10, 2026, GitHub published five security advisories for Mongoose, the MongoDB library used by a large share of Node.js backends. One is rated critical and two are rated high. Two of them concern `sanitizeFilter`, the setting many teams turn on to stop login-bypass style query injection.
 
 The fixes shipped in August and October. What changed this week is that the details and proof-of-concept code are public, and `npm audit` and Dependabot now flag old versions. If your app uses Mongoose and has not been updated since late October, check it today. A smaller item is covered at the end: `node-forge` had a batch of advisories published the same day.
+
+## December 4 Update: Two More Advisories
+
+On December 4, 2026, GitHub published two more Mongoose advisories. Both are fixed in **9.12.2 and 8.24.10**, so the upgrade targets in this post are no longer enough on those lines.
+
+| Advisory | Severity | What goes wrong | Fixed in |
+| --- | --- | --- | --- |
+| [CVE-2026-142596](https://github.com/advisories/GHSA-xfcm-rmv3-crmq) | High (CVSS 7.5) | Several projection forms get past `sanitizeProjection`, so a user-controlled projection can return fields marked `select: false`, such as password hashes | 9.12.2, 8.24.10 (affects 8.5.0 and later) |
+| [CVE-2026-142595](https://github.com/advisories/GHSA-25v4-hrwm-qj9f) | Medium (CVSS 6.5) | `sanitizeFilter` let undocumented top-level operators such as `$_internalSchemaXor` through, and their nested filters could carry `$ne` or `$regex` | 9.12.2, 8.24.10, 7.8.14, 6.13.13 |
+
+**Verified:** severities and versions come from the linked advisories. Per the advisory, `sanitizeFilter` now refuses every top-level `$` key except `$and`, `$or` and `$nor`, including `$comment`. If you pass `$comment` in a filter, use `Query.prototype.comment()` instead before you upgrade.
+
+What to do: move to 9.12.2, 8.24.10, 7.8.14 or 6.13.13 on your line, and search for places where a request controls the argument to `select()` or `projection`. The projection issue only matters if you rely on `sanitizeProjection`, which before 8.5.0 never blocked `select: false` fields at all. The sections below describe the November advisories.
 
 ## What Happened
 
