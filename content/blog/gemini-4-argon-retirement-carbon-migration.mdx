@@ -1,0 +1,90 @@
+---
+title: "Gemini 4 Argon Retires December 15: Your Calls Won't Fail, They'll Change Model"
+metaTitle: "Gemini 4 Argon Retires Dec 15: Move to Carbon or Neon"
+description: "From December 15, 2026, gemini-4-argon requests route to Gemini 4 Carbon. Find your calls, set thinking, token and timeout limits, and switch on your terms."
+primaryKeyword: "gemini-4-argon deprecation"
+date: "2026-12-13"
+updated: "2026-12-13"
+author: "Somanath Khadanga"
+readTime: "6 min read"
+category: "AI SaaS"
+tags:
+  - Gemini API
+  - model migration
+  - LLM deprecation
+  - AI SaaS
+shareImage: "/images/blog/gemini-4-argon-retirement-carbon-migration.png"
+relatedService: "/services/ai-saas-development"
+---
+
+![Illustration of API requests being redirected from a retiring AI model to its replacement, with a timeout dial and a cost meter beside the path](/images/blog/gemini-4-argon-retirement-carbon-migration.png)
+
+Google is retiring `gemini-4-argon` on **Tuesday, December 15, 2026**. Unlike most model shutdowns, your requests will not start failing. According to [Google's Gemini API deprecations page](https://ai.google.dev/gemini-api/docs/deprecations), API requests to `gemini-4-argon` will automatically route to `gemini-4-carbon` from that date, billed at Carbon rates, and Argon will no longer be selectable in Google AI Studio.
+
+A redirect sounds harmless, and for many apps it will be. The risk is that it happens without a deploy. Production traffic moves to a different model on a date you did not choose. Google warns that the new model can think longer, which can raise latency and output spend. This brief covers who is affected, what to change before Tuesday, and how to check that the switch went well.
+
+## What Google announced
+
+The deprecation went into the [Gemini API changelog on December 1, 2026](https://ai.google.dev/gemini-api/docs/changelog), only seven weeks after Argon's October 13 release. The confirmed points, from Google's own pages, checked on December 13:
+
+- **Date:** December 15, 2026. Argon leaves the AI Studio model picker, and API calls to `gemini-4-argon` are served by `gemini-4-carbon`.
+- **Compatibility:** both models share the same API schema and rate limits, so Google says existing integrations keep working.
+- **Price:** Standard, Batch, Flex and Priority rates match. Standard is $4.00 per million input tokens and $20.00 per million output tokens, thinking tokens included, according to the [pricing page](https://ai.google.dev/gemini-api/docs/pricing#gemini-4-carbon). Neither model is on the free tier.
+- **The catch:** Carbon "can spend more thinking tokens on complex tasks", which Google says can raise output token spend and latency per request.
+- **Contributor Tier:** the pricing page notes that Contributor Tier eligibility is managed separately and does not transfer automatically through the redirect.
+
+Google offers two destinations: `gemini-4-carbon` (the direct replacement) or `gemini-4-neon` for faster responses.
+
+## Who needs to act
+
+You are affected if any of these send `gemini-4-argon` as the model name:
+
+- production code calling the Gemini Developer API directly or through an SDK;
+- Managed Agents with an `agent_config` model override (the [Carbon migration guide](https://ai.google.dev/gemini-api/docs/whats-new-gemini-4-carbon#migrate-from-gemini-4-argon) calls these out separately);
+- model names kept in environment variables, feature flags, database rows or per-tenant settings;
+- gateways and proxies (LiteLLM, AI gateways, internal routers) that map an alias to `gemini-4-argon`;
+- prompts and evaluations saved in AI Studio that teammates run by hand.
+
+These pages describe the Gemini Developer API and AI Studio. If you call Gemini through Vertex AI, check Vertex's own model lifecycle page. We have not confirmed whether the same redirect applies there.
+
+## What can go wrong if you do nothing
+
+**Timeouts.** This is the failure most likely to show up as an outage. If your HTTP client, serverless function or queue worker has a tight timeout tuned to Argon's response times, longer thinking on Carbon can push complex requests over it. The user sees an error, and a retry loop may send the same expensive request again.
+
+**Truncated answers.** Thinking tokens count against `max_output_tokens`. If you set a low cap for Argon, Carbon can spend more of it on thinking and leave less room for the answer. For structured output, that can mean JSON that is cut off and fails to parse.
+
+**Cost drift.** Prices per token match, but tokens per request may not. Workloads with hard prompts, such as agents, code generation and long document analysis, are where Google says Carbon thinks longer. Simple classification calls may barely change. We have no public figures for the size of the difference, so measure it on your own traffic.
+
+**Quality changes nobody reviewed.** A different model can answer differently even with the same prompt and schema. If you have an evaluation suite, the redirect skips it unless you run it first.
+
+## What to do before December 15
+
+1. **Find every call.** Search code, config and infrastructure for `gemini-4-argon`, then compare against your usage dashboard in AI Studio or Google Cloud so you catch callers outside the main repo. Move the model ID into one config value if it is scattered.
+2. **Decide: Carbon or Neon.** Carbon is the like-for-like replacement at the same price. The [Neon migration guide](https://ai.google.dev/gemini-api/docs/whats-new-gemini-4-neon#migrate-from-gemini-4) lists it at $3.00 input and $15.00 output per million tokens and pitches it for faster end-to-end completion. Note that Neon defaults to a `high` thinking level (Argon and Carbon default to `medium`) and is paid-tier only. Google also suggests `gemini-4-hydrogen` for everyday coding and interactive loops.
+3. **Set `thinking_level` explicitly.** For Carbon, Google recommends keeping `medium` or using `low` for lower latency. For Neon, decide between `medium` and `high` rather than inheriting the default.
+4. **Raise `max_output_tokens`.** Google recommends at least 32,768 for Carbon. Review any lower caps you set for cost control and replace them with a budget alert instead.
+5. **Lengthen timeouts or go async.** Increase HTTP and function timeouts, or use background execution (`background=True`) for long tasks so a slow response does not hold a request open. Check that your retry policy cannot double-bill a request that timed out on your side but finished on Google's.
+6. **Run your evaluations.** Replay a sample of real prompts against the new model and compare output quality, latency (p50 and p95), and tokens per request against Argon. Our guide to [evaluating AI agents before production](/blog/how-to-evaluate-ai-agents-before-production) covers how to build a small suite if you do not have one.
+7. **Ship the change yourself, before Tuesday.** Roll it out behind a flag or to a share of traffic, so the switch happens when you are watching, not at whatever hour the redirect starts.
+
+## How to verify you are safe
+
+- Code and config searches for `gemini-4-argon` return nothing, including gateway alias maps and tenant settings.
+- Your usage dashboard shows traffic on the new model name before December 15, and no remaining Argon calls.
+- Error rates for timeouts and parse failures are flat after the switch.
+- Output tokens per request and daily spend are within the range you measured in testing. Set a billing alert just above it.
+- If you depend on Contributor Tier, confirm your eligibility on the new model rather than assuming it carried over.
+
+## What to watch next
+
+Gemini 4 models are moving fast. Argon was retired in about two months, and the deprecations page lists Carbon, Neon and Hydrogen with no shutdown date announced yet. Treat model IDs as configuration with an owner, and keep a saved evaluation set so the next swap takes hours, not days. The same lesson came up in our briefs on [OpenAI's GPT-5 and o3 shutdown](/blog/openai-gpt-5-o3-retirement-migration) and the [Claude Sonnet 4.5 retirement](/blog/claude-sonnet-4-5-retirement-migration).
+
+## Related Reading
+
+- [OpenAI Shuts Down GPT-5 and o3 on December 11: A SaaS Migration Guide](/blog/openai-gpt-5-o3-retirement-migration)
+- [Claude Sonnet 4.5 Retires November 30: A SaaS Migration Guide](/blog/claude-sonnet-4-5-retirement-migration)
+- [How to Evaluate AI Agents Before Production: A Practical SaaS Checklist](/blog/how-to-evaluate-ai-agents-before-production)
+
+## Next Step
+
+If your product calls `gemini-4-argon`, run the search and pull the usage report today, then pick Carbon or Neon and set thinking level, token cap and timeouts explicitly before Tuesday. If you find the model ID spread across tenant settings, agents and a gateway, or you have no baseline to compare against, our [AI SaaS development service](/services/ai-saas-development) can help with the inventory, the evaluation run and a staged rollout.

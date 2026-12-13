@@ -936,3 +936,28 @@ CISA has added the Vite dev server RCE, CVE-2026-140097, to its list of exploite
 4. If a vulnerable server was reachable, assume compromise: rotate .env, cloud and npm/Git tokens, and check logs for /@id/ and /@fs/ requests. Full brief: <canonical URL>
 
 **Validation.** `validate:blog --allow-short-brief` passed: 1,309 prose words, 3 internal links, metaTitle 56, description 156. `npm run lint`: 776 errors, same pre-existing count. `npx next build` (run directly, so the postbuild IndexNow hook didn't run) passed, and the page prerendered. One matte cover was generated ("Vite dev server RCE" / "Patch and keep it off the network"). Its text was checked, and the generated "Build tool" label is spelled correctly. Nothing committed.
+
+## 2026-12-13 notes
+
+**Brief drafted:** `gemini-4-argon-retirement-carbon-migration` (verdict **post**). Window: Dec 11 18:00 – Dec 13 UTC, plus dated items not caught earlier.
+
+- **Gemini 4 Argon retirement (Dec 15): post.** Missed by earlier runs (the deprecation went into the Gemini API changelog on Dec 1). Confirmed on Google's own pages: the deprecations page, the Dec 1 changelog entry, the Carbon and Neon migration guides, and the pricing page. From Dec 15, `gemini-4-argon` leaves the AI Studio picker, and API requests auto-route to `gemini-4-carbon` at Carbon rates. Same schema and rate limits. Standard/Batch/Flex/Priority rates match ($4/$20 per 1M Standard); neither model is on the free tier. Carbon spends more thinking tokens on complex tasks. Google's advice: keep `thinking_level` medium or low, set `max_output_tokens` to at least 32,768, use longer timeouts or `background=True`, and update `agent_config` overrides in Managed Agents. Neon costs $3/$15, defaults to `high` thinking and is paid-tier only. Contributor Tier eligibility doesn't transfer through the redirect. Argon was released Oct 13. A forced migration with a 2-day deadline at a major AI API, so it passes the tests. **Not confirmed:** whether Vertex AI applies the same redirect (the brief says so). No figures for the extra thinking tokens (the brief says measure).
+- **npm advisories since Dec 12 00:40 UTC:** none new in the reviewed feed (Convex, d9, CircleCI MCP etc. already logged Dec 12). Malware feed Dec 11–13: obscure new packages only (@piezas/mock-win32-x64, @yoonseoklee/lac, @zebbern/hacktricks-mcp, baileys forks, typosquats). `none`.
+- **"416 npm versions compromised" (dev.to / blog, dated Dec 6, names chalk, debug, axios, TanStack):** no primary npm or GitHub record found, and earlier runs found no popular-package compromise that week. It reads like a rehash of older waves. `none` unless a primary advisory appears.
+- **Next.js Dec 15 release:** already covered by `nextjs-december-2026-security-release-16-5`. **Node.js Dec 9:** covered. **OpenAI:** Dec 15 fine-tuning cutoff and Jan 14, 2027 GPT-4o/4.1 shutdowns already known or covered.
+- **Provider status:** web search found no Vercel, Cloudflare, GitHub or Stripe incident on Dec 12. `none`.
+- **Watch items re-checked:** Convex advisories (Dec 12): no exploitation report found, stay `watch`. `@swc/anyformat-image-win32-ia32-msvc` and DOMPurify CVE-2026-144292 weren't re-checked in depth this run (no new reports in the searches); they stay `watch`.
+- **Not checked:** Bedrock and Anthropic deprecation pages directly, Stripe changelog, Chrome release blog, Prisma release notes.
+
+**Judgment calls.** Treated the auto-redirect as a forced migration even though calls keep working, because cost, latency, timeout and quality change on Google's date, not the team's. The timeout/retry and truncated-JSON risks are our reading of Google's thinking-token guidance, worded as such. relatedService `/services/ai-saas-development`.
+
+**Draft dev.to / Hashnode intro (not posted).**
+Google retires gemini-4-argon on December 15, and your calls won't fail: they'll quietly route to Gemini 4 Carbon, which can think longer, cost more per request and blow through tight timeouts. This brief covers who is affected, the five settings to check before Tuesday, and how to switch on your own schedule.
+
+**Draft X thread outline (not posted).**
+1. Gemini 4 Argon retires Dec 15. Requests won't error: Google routes them to gemini-4-carbon automatically, at Carbon rates.
+2. Same schema, same per-token price. But Carbon spends more thinking tokens on complex tasks: watch latency, timeouts and output spend.
+3. Before Tuesday: find every gemini-4-argon string (agents, gateways, tenant settings), set thinking_level explicitly, max_output_tokens ≥ 32,768, longer timeouts or background mode.
+4. Or pick Neon ($3/$15, defaults to high thinking). Either way, switch yourself behind a flag instead of letting the redirect do it. Full brief: <canonical URL>
+
+**Validation.** `validate:blog --allow-short-brief` passed: 1,224 prose words, 3 internal links, metaTitle 53, description 156. `npx next build` (run directly, so the postbuild hook didn't run) passed. `npm run lint` crashed with a JavaScript heap out-of-memory error, even with an 8 GB heap. That is environmental: eslint ignores MDX ("no matching configuration"), so the post can't change the lint result. One matte cover was generated ("Gemini 4 Argon retires Dec 15" / "Switch to Carbon or Neon on your terms"); the text was checked.
