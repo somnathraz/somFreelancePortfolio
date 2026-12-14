@@ -187,3 +187,13 @@ framing: educational scenario; a common developer mistake, never "it happened to
 source: interview-traps systems/payments/03-charge-in-transaction (README, bug.ts, fix.ts, episode.ts, proof.test.ts), commit 996c087 on 2026-11-16. README output quoted: bug "10 charges with no record, 10 customers charged twice ... ₹20,000 extra"; fix "50 of 50 orders paid". Caveats stated: in-process bank stand-in, Postgres timeout scaled to 150 ms, and the remaining gap (process dies between charge and record leaves a pending row).
 external sources: PostgreSQL docs (idle_in_transaction_session_timeout), Airbnb "Avoiding double payments" (2019), Stripe idempotent requests, microservices.io transactional outbox.
 why this topic: newest finished trap with no post; no repo commits since 2026-11-23. Next Thursday candidates: the idempotency race (Payments day 3), the double charge on retry (day 2), or the Payments rollup once days 5-7 land.
+
+
+---
+
+### White-label development for agencies
+status: used (auto-written 2026-12-14 as content/blog/white-label-development-for-agencies.mdx)
+slot: Monday (buyer post, editorial guide queue week 11; weeks 9 and 10 are blocked on evidence, see BUYER_POST_PROGRESS.md)
+framing: educational; the broken-data-chain example is labelled illustrative. No personal or client stories. Not legal advice (stated in the post).
+sources: US Copyright Office Circular 30; GDPR Art. 28; ICO controller-processor contract guidance; Studio /white-label-web-development page.
+optional for the author: for week 9 send one project's real before/after performance numbers; for week 10 the auth platform facts you can verify.

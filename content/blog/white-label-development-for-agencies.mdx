@@ -1,0 +1,131 @@
+---
+title: "White-label Development for Agencies: Write Down the Three Chains Before Work Starts"
+metaTitle: "White-label Development for Agencies: Ownership & Support"
+description: "White-label development for agencies: how code ownership, client data and client contact pass from client to agency to partner, and where support ends."
+primaryKeyword: "white-label development for agencies"
+date: "2026-12-14"
+updated: "2026-12-14"
+author: "Somanath Khadanga"
+readTime: "7 min read"
+category: "Technical Partnership"
+tags:
+  - white-label development
+  - agency development partner
+  - NDA and IP ownership
+  - client data processing
+  - agency operations
+shareImage: "/images/blog/white-label-development-for-agencies.png"
+relatedService: "/services/custom-software-development"
+faq:
+  - question: "Who owns the code in a white-label development arrangement?"
+    answer: "Whoever the client contract says owns it, usually the client. For that to hold, the partner's contract with the agency must assign the code to the agency (or straight to the client) in writing, on terms at least as wide as the agency promised its client."
+  - question: "Is a white-label developer a sub-processor under GDPR?"
+    answer: "If the partner can access personal data the agency processes for its client, usually yes. Under Article 28(2) the agency needs the client's prior written authorisation, specific or general, before bringing the partner in, and it stays liable to the client for the partner's data protection obligations."
+---
+
+![Three linked chains running from a client building through an agency studio to a development partner's desk, with a signed contract, a padlocked folder and a support headset, illustrating white-label development for agencies](/images/blog/white-label-development-for-agencies.png)
+
+White-label development for agencies looks simple from the outside. The agency sells a web app or SaaS build under its own name, a development partner builds it, and the client only ever sees the agency.
+
+The part that goes wrong is rarely the code. It is that three parties are involved but most of the paperwork only covers two. The client signs with the agency. The agency signs, sometimes loosely, with the partner. Promises the agency made to its client about who owns the code, who touches the data and who supports the product do not automatically pass through to the person actually doing the work.
+
+This guide covers that gap. It is not about choosing a partner; for that, read [how agencies can outsource SaaS development](/blog/outsource-saas-development-agency-guide). It is about the operating model once you have one: the three chains you need to write down, one illustrative example of what happens when you don't, and where support should end.
+
+## What makes white-label different from ordinary outsourcing
+
+In ordinary outsourcing, the client usually knows a second team exists. In white-label work, the partner is invisible by design. The client's contract, invoices, demos and support channel all carry the agency's name.
+
+That invisibility is the point, and it is also the risk. Because the client cannot see the partner, the client cannot check the partner either. Every assurance the client relies on (ownership, confidentiality, data handling, response times) rests on the agency having passed it down in writing. If it has not, the agency is carrying a promise it cannot keep.
+
+A useful way to think about it: three chains run from client to agency to partner. Each one has to be unbroken.
+
+## Chain 1: code and IP ownership
+
+Most client contracts say the client owns what it paid for. The agency can only hand over what it actually holds.
+
+Under US law, code written by an independent contractor is not automatically the commissioning party's. As covered in the [India vs US MVP cost comparison](/blog/saas-mvp-cost-india-vs-us), the US Copyright Office explains that a commissioned work is a "work made for hire" only if it falls into [one of nine listed categories and a signed written agreement says so](https://www.copyright.gov/circs/circ30.pdf). Custom application code does not fit neatly into those categories, so development contracts normally add a written assignment of copyright. Other countries have their own rules, which is why the assignment should say what is assigned, for how long and where.
+
+For a white-label arrangement, that means two assignments that match:
+
+- **Partner to agency** (or partner directly to client): covers all code, designs and documentation produced for the project, on signature or on payment.
+- **Agency to client**: no wider than what the agency received from the partner.
+
+Two details are often missed. Pre-existing code the partner reuses, such as an internal starter kit or component library, should be licensed rather than assigned, and the licence should let the client keep using and modifying it after the relationship ends. And repositories, hosting and domains should sit in the agency's or the client's accounts from day one, not the partner's. An assignment is far easier to enforce when the client already holds the keys.
+
+## Chain 2: client data
+
+If the partner can see production data, staging copies, support tickets or analytics that contain personal data, the partner is usually processing personal data on the client's behalf. Under GDPR that makes the agency a processor and the partner a sub-processor.
+
+[Article 28(2) of the GDPR](https://gdpr-info.eu/art-28-gdpr/) says a processor shall not engage another processor without the controller's prior specific or general written authorisation. With a general authorisation, the processor must tell the controller about any new or replaced sub-processor and give the controller a chance to object. Article 28(4) adds that the original processor remains fully liable to the controller for the sub-processor's obligations. The UK ICO's guidance on [what a controller–processor contract must include](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/accountability-and-governance/contracts-and-liabilities-between-controllers-and-processors-multi/what-needs-to-be-included-in-the-contract/) says the same for UK GDPR, and notes the processor must impose the same contractual obligations on the sub-processor.
+
+This is where white-label and data protection pull against each other. The client may not know your partner's name, but if personal data is involved the client has to authorise sub-processors, at least in general terms. In practice agencies handle this with a general authorisation in the client contract plus a short sub-processor list the client can request. The agency then signs a data processing agreement with the partner that mirrors the one it signed with the client.
+
+The simplest way to shrink this chain is to keep the partner away from real personal data: seeded test data in development, masked copies in staging, and production access only when a specific task needs it.
+
+## Chain 3: client contact and branding
+
+The third chain is the one white-label exists for. The partner should be invisible unless the agency decides otherwise. That needs to be in writing too:
+
+- **Who speaks to the client.** By default, only the agency. If the partner joins a call, it joins as part of the agency's team, by agreement.
+- **Non-solicitation.** The partner does not approach the client for direct work, during the project or for an agreed period after it.
+- **Branding.** Demos, staging URLs, email senders, commit messages visible to the client and documentation carry the agency's name or the client's, not the partner's.
+- **Confidentiality.** An NDA signed before the agency shares client details, not after scoping.
+
+On the [Somanath Studio white-label page](/white-label-web-development), these are the published defaults: an NDA before scoping, no direct client contact without the agency's permission, and handover into the agency's or client's accounts. Whoever you work with, ask to see them written down.
+
+## An illustrative scenario: the broken data chain
+
+This example is illustrative, not a client story.
+
+A UK design agency sells a booking portal to a client whose customers are in the EU. The client contract says the agency will not use sub-processors without permission. The agency brings in a development partner to build it, under a two-page agreement that covers price and deadline only.
+
+Three months after launch, a bug report includes a customer's booking history. The agency forwards it to the partner, who pulls a production snapshot to reproduce it. Nothing goes wrong with the data, but the client's security review later asks for the sub-processor list. The partner was never authorised, there is no data processing agreement with it, and the partner's agreement says nothing about deleting the snapshot.
+
+Each fix is cheap before the project: a general authorisation in the client contract, a mirrored data processing agreement with the partner, and a rule that support work uses masked data. After launch, every one becomes an awkward conversation.
+
+## Where support should end
+
+Support is the most common source of white-label disputes, because "maintenance" means different things to each party. Write these down before launch:
+
+1. **What is covered.** Bug fixes in delivered scope, security updates to dependencies, and hosting incidents are typical. New features are a change request.
+2. **Response windows.** State them per severity and in a named time zone. Do not promise the client faster responses than the partner has agreed to.
+3. **Who is first line.** Usually the agency triages and the partner fixes. The partner should never be the client's first contact.
+4. **How access ends.** When the support period ends, revoke the partner's access to repositories, hosting and data, and record that it was done.
+
+## A short checklist before work starts
+
+1. Signed NDA between agency and partner.
+2. IP assignment from partner that is at least as wide as the agency's promise to the client, with a licence for pre-existing code.
+3. Repositories, hosting and domains in the agency's or client's accounts.
+4. Sub-processor authorisation in the client contract and a mirrored data processing agreement with the partner, if personal data is involved.
+5. Non-solicitation and branding terms.
+6. A support scope with response windows and an access-revocation step.
+
+The rule behind all six: **every promise the agency makes to its client must flow down to the partner, in writing, on the same terms, before work starts.**
+
+## When to get help
+
+If your agency already has contract templates that cover subcontractors and data processing, most of this is a matter of checking that the partner agreement mirrors them. Get legal advice when the client is in a regulated sector, when personal data crosses borders, or when the client contract contains liability terms you have not seen before. Get a technical partner involved early when you are unsure what access the build actually needs, because that decides how much of chain 2 you have to manage. A [freelancer or a small agency](/blog/freelancer-vs-agency-saas-development) can both work as white-label partners; what matters is whether they will sign up to all three chains.
+
+## Frequently Asked Questions
+
+### Who owns the code in a white-label development arrangement?
+
+Whoever the client contract says owns it, usually the client. For that to hold, the partner's contract with the agency must assign the code to the agency (or straight to the client) in writing, on terms at least as wide as the agency promised its client.
+
+### Is a white-label developer a sub-processor under GDPR?
+
+If the partner can access personal data the agency processes for its client, usually yes. Under Article 28(2) the agency needs the client's prior written authorisation, specific or general, before bringing the partner in, and it stays liable to the client for the partner's data protection obligations.
+
+## Related Reading
+
+- [How Agencies Can Outsource SaaS Development](/blog/outsource-saas-development-agency-guide)
+- [Freelancer vs Agency for SaaS Development](/blog/freelancer-vs-agency-saas-development)
+- [SaaS MVP Cost in India vs US](/blog/saas-mvp-cost-india-vs-us)
+- [How to Rescue an Unfinished SaaS Project](/blog/rescue-unfinished-saas-project)
+
+## Next Step
+
+If your agency is winning web app or SaaS briefs that are bigger than its development team, the useful first step is a short scoping call with the brief and your client contract's key terms. From that you get a written scope and a fixed estimate you can mark up, plus the partner terms that match what you promised your client. See [custom software development](/services/custom-software-development) for the kind of builds this covers, or [get in touch](/contact) with the brief.
+
+*This article is general information, not legal advice.*
