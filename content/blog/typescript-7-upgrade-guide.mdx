@@ -1,0 +1,286 @@
+---
+title: "TypeScript 7 Upgrade Guide: Fix Your tsconfig, Keep ESLint Working, Check Next.js"
+metaTitle: "TypeScript 7 Upgrade Guide: tsconfig, ESLint, Next.js"
+description: "A practical TypeScript 7 upgrade path: go through 6.0, fix removed tsconfig options, run 6 and 7 side by side for ESLint, test next build, and roll back."
+primaryKeyword: "TypeScript 7 upgrade"
+date: "2026-12-16"
+updated: "2026-12-16"
+author: "Somanath Khadanga"
+readTime: "10 min read"
+category: "Production Readiness"
+tags:
+  - TypeScript 7
+  - TypeScript upgrade
+  - tsconfig
+  - typescript-eslint
+  - Next.js
+shareImage: "/images/blog/typescript-7-upgrade-guide.png"
+relatedService: "/services/production-readiness-upgrade"
+faq:
+  - question: "Can I upgrade from TypeScript 5 straight to TypeScript 7?"
+    answer: "You can, but going through 6.0 is easier. TypeScript 6.0 warns about the options that 7.0 removes, and it still lets you silence those warnings while you work. In 7.0 the same options are hard errors with no override."
+  - question: "Does typescript-eslint support TypeScript 7?"
+    answer: "Not in a stable release as of December 16, 2026. typescript-eslint 8.76.0 declares support for TypeScript below 6.1 and stops with an error on version 7. Keep TypeScript 6 installed for ESLint and run TypeScript 7 beside it for type checking."
+  - question: "Should I wait for TypeScript 7.1?"
+    answer: "Wait if your project depends on Vue, Svelte, Astro or MDX type checking, and then check that your framework supports it. Otherwise start now: the tsconfig work is the same for 7.0 and 7.1, and the side-by-side setup can be simplified later."
+---
+
+![Five-step TypeScript 7 upgrade flow: inventory, move to 6.0, fix tsconfig, run side by side, gate CI](/images/blog/typescript-7-upgrade-guide.png)
+
+TypeScript 7 replaces the compiler with a native version written in Go. Microsoft reports [full builds that are typically 8x to 12x faster](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/). It has been the default `typescript` install on npm since July, and the [7.1 release candidate](https://devblogs.microsoft.com/typescript/announcing-typescript-7-1-rc/) followed on December 4, with the stable release expected about two weeks later.
+
+So why are many teams still on 5.x? Because the upgrade has two traps. Old `tsconfig.json` options that used to work are now errors, and 7.0 ships without the compiler API that tools such as typescript-eslint load. Upgrade one package and type checking gets faster while linting stops working.
+
+This guide gives an order that avoids both, plus a Next.js detail that is easy to miss: with the recommended side-by-side setup, `next build` can keep checking your code with TypeScript 6.
+
+## Who Can Upgrade Now, and Who Should Wait
+
+| Your project | Sensible move |
+| --- | --- |
+| Plain TypeScript, no typed linting or compiler plugins | Upgrade to 7 directly after the 6.0 cleanup |
+| Uses typescript-eslint, `eslint-config-next` or ts-jest | Run 6 and 7 side by side |
+| Next.js 16.3 or later | Upgrade, but check which compiler `next build` runs |
+| Vue, Svelte, Astro or MDX | Stay on 6.0 and wait for your framework's 7.1 support |
+| Angular | Use 7 for command-line checks and 6.0 in the editor |
+| Still compiles to ES5, AMD, UMD or SystemJS | Move that output to another tool first |
+
+The framework rows follow Microsoft's own advice in the 7.0 announcement. The others are our recommendation, based on what the tools declare today. On December 16, `ts-jest` 29.4.15 accepted TypeScript below 7, and `typescript-eslint` 8.76.0 accepted versions below 6.1.
+
+## What Breaks in Your tsconfig
+
+TypeScript 7 takes the new defaults from 6.0 and turns everything 6.0 deprecated into an error. The [full list is in the 7.0 announcement](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/). These are the entries most likely to affect a SaaS codebase.
+
+**Removed options**
+
+| Old setting | Replace with |
+| --- | --- |
+| `moduleResolution: "node"` or `"node10"` | `"bundler"` for bundled apps, `"nodenext"` for code Node.js runs directly |
+| `baseUrl` | Delete it and make `paths` relative to the project root |
+| `target: "es5"`, `downlevelIteration` | ES2015 or later, or a separate tool for the ES5 step |
+| `esModuleInterop: false` | Remove the line; it can no longer be turned off |
+| `module: "amd"`, `"umd"`, `"systemjs"` | `"esnext"` or `"preserve"` with a bundler |
+
+**Changed defaults**
+
+- **`types` is now an empty list.** Packages under `@types` are no longer picked up automatically. The usual symptom is an error such as `Cannot find name 'process'`.
+- **`rootDir` is now the folder that holds `tsconfig.json`.** Output can move from `dist/index.js` to `dist/src/index.js`.
+- **`strict` is now on.** If you never set it, expect new errors.
+
+The `rootDir` change deserves the most care in a backend service. TypeScript reports an error when it notices the layout problem, but by default it still writes the files. A deploy script that ignores the exit code can then ship a `dist` folder where the start command points at nothing.
+
+## Step 1: Take Inventory
+
+Before changing a version, find out what depends on TypeScript:
+
+```bash
+npx tsc -v
+npm ls typescript
+grep -rnE '"(baseUrl|moduleResolution|target|types|rootDir|ignoreDeprecations)"' \
+  --include='tsconfig*.json' --exclude-dir=node_modules .
+```
+
+Write down every tool that loads TypeScript as a library, not just as a command: linters, test transformers, documentation generators, code generators and editor plugins. Those are the tools that need version 6 for now.
+
+## Step 2: Move to TypeScript 6 First
+
+Microsoft recommends adopting 6.0 on the way to 7.0, and there is a practical reason. Version 6 tells you what will be removed while still letting you build.
+
+```bash
+npm install -D typescript@~6.0.3
+npx tsc --noEmit
+```
+
+A typical older config produces messages like "Option 'baseUrl' is deprecated and will stop functioning in TypeScript 7.0." You can silence these with `"ignoreDeprecations": "6.0"`, but treat that as a temporary bridge. Version 7 does not honour it.
+
+For a bundled web app, the result often looks like this:
+
+```diff
+ {
+   "compilerOptions": {
+-    "moduleResolution": "node",
+-    "baseUrl": ".",
++    "moduleResolution": "bundler",
++    "types": ["node"],
+     "paths": { "@/*": ["./*"] }
+   }
+ }
+```
+
+For a Node.js service that compiles `src` into `dist`:
+
+```diff
+ {
+   "compilerOptions": {
+     "outDir": "dist",
++    "rootDir": "./src",
++    "types": ["node"]
+   },
+   "include": ["src"]
+ }
+```
+
+Add your test globals to `types` too, for example `["node", "jest"]`. The [6.0 announcement](https://devblogs.microsoft.com/typescript/announcing-typescript-6-0/) also points to an experimental `ts5to6` tool that can adjust `baseUrl` and `rootDir` for you. Review its diff like any other generated change.
+
+Finish this step with one extra check:
+
+```bash
+npx tsc --noEmit --stableTypeOrdering
+```
+
+This flag makes version 6 order types the way version 7 does, so leftover differences show up early. Microsoft warns it can slow checking by up to 25%, so use it for the migration and not every day. If it reveals a new error, an explicit type argument or annotation near the failing line is usually the fix.
+
+Merge this step by itself. It is the riskiest part of the upgrade, and you can ship it without version 7.
+
+## Step 3: Choose Your Install
+
+**If nothing needs the compiler API,** install it directly:
+
+```bash
+npm install -D typescript@~7.0.2
+```
+
+**If ESLint or another tool does need it,** run both. Microsoft publishes a compatibility package for this, used through npm aliases:
+
+```json
+{
+  "devDependencies": {
+    "@typescript/native": "npm:typescript@~7.0.2",
+    "typescript": "npm:@typescript/typescript6@^6.0.2"
+  }
+}
+```
+
+After `npm install`, `npx tsc` runs version 7 and `npx tsc6` runs version 6. Anything that imports `typescript` gets the version 6 API, so ESLint keeps working. Confirm both:
+
+```bash
+npx tsc -v
+npx tsc6 -v
+npx eslint .
+```
+
+The announcement uses `^7.0.2`. We suggest `~7.0.2`, because TypeScript minor releases can add new type errors and 7.1 does (more on that below). A tilde keeps that upgrade a deliberate choice.
+
+## Step 4: Check Which Compiler next build Uses
+
+Next.js [runs the project's local `tsc` by default](https://nextjs.org/docs/app/api-reference/config/typescript) during `next build`, and [16.3 added TypeScript 7 support](https://nextjs.org/blog/next-16-3) that way. With a direct install of version 7, there is nothing to configure, though the docs still label the underlying option experimental.
+
+The side-by-side setup is different. Next.js finds the compiler by looking up the package named `typescript`, and that name now points to version 6. In a minimal Next.js 16.5.2 project checked for this guide on December 16, code that only type-checks on version 7 passed `npx tsc` and then failed in `next build` with version 6's error.
+
+That is not harmful, but it has two effects: your build doesn't get the faster checker, and your CI and production builds can disagree about the same code.
+
+You have two reasonable options:
+
+1. **Leave it alone.** The build checks with 6, CI checks with 7. Code has to pass both, which is a useful safety net during a migration.
+2. **Make version 7 the only gate.** Turn off the check inside `next build` and run your own before it.
+
+Option 2 looks like this:
+
+```json
+{
+  "scripts": {
+    "typecheck": "next typegen && tsc --noEmit",
+    "build": "npm run typecheck && next build"
+  }
+}
+```
+
+```ts
+// next.config.ts
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  // Types are checked by "npm run typecheck" before every build.
+  typescript: { ignoreBuildErrors: true },
+};
+
+export default nextConfig;
+```
+
+`next typegen` creates the route types first, so the check also works on a clean checkout. Only use `ignoreBuildErrors` if the separate check really runs everywhere you build. If your host calls `next build` directly instead of your `build` script, type errors will reach production unnoticed.
+
+## Step 5: Set CI Limits
+
+Version 7 checks types in parallel, with four workers by default. On a small CI runner that can cost more memory than it saves in time. Use `--checkers` to set the number:
+
+```bash
+npx tsc --noEmit --checkers 2
+```
+
+Use the same number in every environment. Microsoft notes that, in rare cases, changing the worker count can surface order-dependent results. In a monorepo that uses `--build`, the separate `--builders` flag multiplies with it: four builders with four checkers allows up to 16 checkers at once.
+
+## How to Test the Upgrade
+
+Passing the type check is not enough if TypeScript also produces the files you ship.
+
+- **Compare the output.** With both versions installed, build twice and compare:
+
+  ```bash
+  npx tsc6 --stableTypeOrdering --outDir out6
+  npx tsc --outDir out7
+  diff -r out6 out7
+  ```
+
+- **Start the built app,** not only the dev server. This catches a moved `dist` path.
+- **Prove the gate works.** Add a deliberate type error on a branch and confirm that CI fails.
+- **Run lint and tests from a clean install** with `npm ci`. Peer dependency conflicts can appear there even when `npm install` only printed warnings.
+- **Open the project in your team's editors.** Custom TypeScript language service plugins may not work with version 7.
+
+## What Can Still Go Wrong
+
+- **`npm ci` fails with ERESOLVE.** A package such as typescript-eslint does not accept version 7. Use the side-by-side install; `--force` only moves the failure to lint time.
+- **`tsc src/file.ts` stops working.** When a `tsconfig.json` is present, passing file names is now an error unless you add `--ignoreConfig`. Check pre-commit hooks that pass staged files to `tsc`.
+- **JavaScript files checked through JSDoc show new errors.** Support for several older patterns, including `@enum` and Closure-style function types, was dropped.
+- **Type-level string code changes.** Template literal types now treat an emoji as one character instead of two halves.
+
+## What Changes With TypeScript 7.1
+
+The release candidate brings the new compiler API, plus "content mappers", a plugin system meant for formats such as Vue and Svelte files. Microsoft's published figures show it cutting check time by 17% to 54% across five large projects compared with 7.0.
+
+It is not a drop-in fix for tooling. The API is new and different, so each tool has to add support. typescript-eslint is [working on it in public](https://github.com/typescript-eslint/typescript-eslint/issues/10940), but version 8.76.0 still refuses to load when the `typescript` package is the 7.1 release candidate.
+
+Version 7.1 is also stricter about some conditional types, and its updated browser types may cause new errors. Test it as its own upgrade:
+
+```bash
+npm view typescript dist-tags
+npm install -D @typescript/native@npm:typescript@rc
+npx tsc --noEmit
+```
+
+Once 7.1 is stable and your linter supports it, you can remove the aliases and go back to one `typescript` package.
+
+## Rollback Plan
+
+Rolling back is simple if you kept the steps separate:
+
+1. Revert the commit that changed the install, including the lockfile, and run `npm ci`.
+2. Restore the type check inside `next build` if you turned it off.
+3. Keep the `tsconfig.json` cleanup. The new settings work on version 6, so there is no need to undo them.
+4. Clear cached `.tsbuildinfo` files in CI so the older compiler starts fresh.
+
+## When to Get Help
+
+A single app with a modern config is a small job for one engineer. Plan more time for a monorepo with many `tsconfig` files, a published library whose type declarations customers rely on, or a build that still depends on ES5 output. If nobody is sure which check actually blocks a release, sort that out before you change compilers.
+
+## Frequently Asked Questions
+
+### Can I upgrade from TypeScript 5 straight to TypeScript 7?
+
+You can, but going through 6.0 is easier. TypeScript 6.0 warns about the options that 7.0 removes, and it still lets you silence those warnings while you work. In 7.0 the same options are hard errors with no override.
+
+### Does typescript-eslint support TypeScript 7?
+
+Not in a stable release as of December 16, 2026. typescript-eslint 8.76.0 declares support for TypeScript below 6.1 and stops with an error on version 7. Keep TypeScript 6 installed for ESLint and run TypeScript 7 beside it for type checking.
+
+### Should I wait for TypeScript 7.1?
+
+Wait if your project depends on Vue, Svelte, Astro or MDX type checking, and then check that your framework supports it. Otherwise start now: the `tsconfig` work is the same for 7.0 and 7.1, and the side-by-side setup can be simplified later.
+
+## Related Reading
+
+- [Next.js 16.5 upgrade guide: what changes, what to test, how to roll back](/blog/nextjs-16-5-upgrade-guide)
+- [Node.js 26 is now LTS: a SaaS production upgrade plan](/blog/nodejs-26-saas-production-upgrade)
+- [Your Next.js CI is rebuilding everything: a Turbopack cache guide](/blog/nextjs-turbopack-build-cache-ci-guide)
+
+## Next Step
+
+Start with the TypeScript 6 cleanup this week, since it helps whichever version you land on. Then add version 7 beside it and confirm which compiler guards your releases. If your build, lint and deploy checks have drifted apart over time, bring your `tsconfig` files, CI workflow and build scripts to a [production readiness upgrade](/services/production-readiness-upgrade).
