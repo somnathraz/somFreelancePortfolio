@@ -4,7 +4,7 @@ metaTitle: "pnpm 12 Global Virtual Store Advisory: What to Check"
 description: "pnpm rated a path traversal in pnpm 12.0 to 12.9 critical (CVSS 10). Who is exposed, how to check your pin and settings, and what the Nov 22 releases change."
 primaryKeyword: "pnpm 12 global virtual store advisory"
 date: "2026-11-23"
-updated: "2026-11-29"
+updated: "2026-12-07"
 author: "Somanath Khadanga"
 readTime: "6 min read"
 category: "Security"
@@ -37,7 +37,7 @@ The bug was on the fresh install path: `pnpm add`, `pnpm update`, or `pnpm insta
 
 **Unconfirmed or unclear:**
 
-- No CVE ID is listed, and the advisory was not yet in GitHub's global advisory database when checked on November 23. Scanners that read that database may not flag it.
+- No CVE ID was listed on November 23. Update, December 7: it has now been assigned [CVE-2026-145650](https://nvd.nist.gov/vuln/detail/CVE-2026-145650) (critical, 10.0) and is in GitHub's global database as [GHSA-385w-h9pq-mg7q](https://github.com/advisories/GHSA-385w-h9pq-mg7q). The range is the same, 12.0.0 to below 12.10.0, so scanners that flag it now are reporting this issue, not a new one.
 - The advisory does not mention exploitation, and our search found no reports of it.
 - Its text says 12.4.1 was the latest version tested and unfixed, while its version table says `<12.10.0`. The table matches the release notes, so use 12.10.0 as the floor.
 
@@ -142,7 +142,7 @@ An empty result is reassuring, not proof. If an exposed runner installed untrust
 
 ## What to Watch Next
 
-- CVE IDs and global advisory database entries for this advisory and the two pnpm 11 advisories from November 28.
+- CVE IDs and global advisory database entries for the two pnpm 11 advisories from November 28 (the pnpm 12 advisory got its CVE on December 6).
 - Any report of exploitation, or a clarification about global installs.
 - The global virtual store becoming a default. pnpm's docs say that is the goal, so this setting will not stay niche.
 
