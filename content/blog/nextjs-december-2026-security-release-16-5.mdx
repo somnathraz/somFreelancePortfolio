@@ -1,10 +1,10 @@
 ---
-title: "Next.js Patches 8 High-Severity Bugs on December 15. Get to 16.5 First"
-metaTitle: "Next.js December 2026 Security Release: Get to 16.5"
-description: "Next.js fixes 8 high-severity bugs on December 15, announced only for the 16.5.x line. Why to upgrade to 16.5 now, what to test, and Node.js on December 9."
+title: "Next.js December 15 Security Release: Upgrade to 16.5.2 or 15.5.31 Today"
+metaTitle: "Next.js December 2026 Security Release: 16.5.2, 15.5.31"
+description: "Next.js 16.5.2 and 15.5.31 fix five high and three medium severity bugs. Who is affected on Vercel and self-hosted, what to patch first, and how to check."
 primaryKeyword: "Next.js December 2026 security release"
 date: "2026-12-03"
-updated: "2026-12-12"
+updated: "2026-12-16"
 author: "Somanath Khadanga"
 readTime: "6 min read"
 category: "Security"
@@ -18,71 +18,95 @@ shareImage: "/images/blog/nextjs-december-2026-security-release-16-5.png"
 relatedService: "/services/nextjs-development"
 ---
 
-![A calendar page with one date circled, a laptop showing an upgrade progress bar, a shield and a checklist on a desk](/images/blog/nextjs-december-2026-security-release-16-5.png)
+![A laptop showing an upgrade progress bar next to a shield and a checklist on a desk](/images/blog/nextjs-december-2026-security-release-16-5.png)
 
-On December 1, 2026, the Next.js team [announced a security release for Tuesday, December 15](https://nextjs.org/blog/upcoming-nextjs-security-release-december-2026). It fixes eight high, one medium and one low severity vulnerability in Next.js, plus one medium issue in Vercel's Next.js integration. The details stay private until the release.
+**Updated December 16, 2026:** the release is out, and this post now covers the published advisories instead of the advance notice.
 
-What matters most for planning is one line in the notice: the patch will ship on the **16.5.x line**. Next.js 16.5.0 only came out on December 2. If your app is on 16.4 or older, the fix will reach you as a minor upgrade, not a small patch bump. The team gave two weeks' notice instead of the usual one so teams have time to test that minor first.
+On December 15, the Next.js team [released 16.5.2 and 15.5.31](https://nextjs.org/blog/december-2026-security-release). They fix eight vulnerabilities, five high and three medium severity. If you run Next.js in production, upgrade to one of those two versions today.
 
-The Node.js project also [published security releases](https://nodejs.org/en/blog/vulnerability/december-2026-security-releases) on December 9: 22.24.0, 24.24.0 and 26.15.0 fix 17 CVEs, four of them high severity. Most Next.js apps run on Node.js, so you have two patches to deploy within a week.
-
-## What Was Announced
-
-From the Next.js notice:
-
-- **Date:** Tuesday, December 15, 2026. No time of day or timezone is given.
-- **Scope:** 8 high, 1 medium and 1 low in Next.js, and 1 medium in Vercel's Next.js integration.
-- **Fixed line:** 16.5.x. The notice names no other line.
-- **Details:** full advisories, affected versions and upgrade instructions come out with the release. The [Next.js security advisories page](https://github.com/vercel/next.js/security/advisories) is where they will appear.
-
-The notice doesn't say whether apps hosted on Vercel are protected at the platform level, and it says nothing about self-hosting. Plan as if every deployment needs the upgrade until the advisories say otherwise.
-
-From the Node.js notice: new 26.x, 24.x and 22.x releases, highest severity HIGH on each line. The notice also says end-of-life versions are always affected. No CVE IDs, counts or component details are public yet.
+Two things differ from the [advance notice](https://nextjs.org/blog/upcoming-nextjs-security-release-december-2026). Next.js 15.5 did get a patch, although the notice named only 16.5.x. And fewer issues shipped than the notice counted. The team says two were reclassified as ordinary bugs, because it no longer treats Proxy (middleware) bypasses as vulnerabilities.
 
 ## Who Is Affected
 
-**Not yet confirmed:** which versions each bug affects. That is normal for a pre-announcement. What we know now:
+Every advisory lists 16.0.0 through 16.5.1 as affected. On the older lines:
 
-- **Next.js 16.0 to 16.4:** expect to move to 16.5.x to get the fix. Upgrading to 16.5.1 now means December 15 is a patch bump.
-- **Next.js 15.5:** the notice doesn't mention 15.x. On npm, the `backport` tag still points at 15.5.29 (November 3). Whether 15.5 gets a backport this time is **unconfirmed**. Don't count on it.
-- **Next.js 14 and earlier:** nothing is announced for these lines. If you're still on 14, this release is a good reason to plan the move to 16.
-- **Node.js 20 and older:** these are past end of life, so per the Node.js notice they are affected and won't get a fix.
+- **Next.js 16.0 to 16.5.1:** move to 16.5.2. There is no separate patch for 16.4 or earlier minors.
+- **Next.js 15.x:** move to 15.5.31. Next.js 15 gets security releases [through January 31, 2027](https://nextjs.org/support-policy), so plan the move to 16 now.
+- **Next.js 13 and 14:** the credential disclosure bug goes back to 13.0.0, and there is no patched 13.x or 14.x. You need 15.5.31 or 16.5.2.
 
-The bugs may only hit some features, such as middleware, image optimization, Server Actions or certain hosting setups. We won't know until the advisories are out. The safe assumption for now is that every production Next.js app needs the upgrade.
+What each bug needs depends on your setup:
+
+| Issue | Severity | You're exposed if |
+| --- | --- | --- |
+| [Credential disclosure through Server Action redirects](https://github.com/vercel/next.js/security/advisories/GHSA-4f2j-f7g9-g3gf) | High | You host on Vercel, and a Server Action redirects to a route in your app that then redirects to a site an attacker controls |
+| [Exposed build files](https://github.com/vercel/next.js/security/advisories/GHSA-rq6j-fh97-5944) | High | You self-host and set `distDir` inside `public/` or another served folder |
+| [HEAD requests to streaming routes](https://github.com/vercel/next.js/security/advisories/GHSA-88fg-wmqf-r2vf) | High | You self-host a streaming `GET` Route Handler (such as Server-Sent Events) with no `HEAD` export |
+| [Crafted TIFF image](https://github.com/vercel/next.js/security/advisories/GHSA-8887-pcm3-cj28) | High | You self-host, and the image optimizer can read user uploads from your own domain |
+| [Extreme-size PNG image](https://github.com/vercel/next.js/security/advisories/GHSA-7v27-pfr2-q832) | High | You self-host, and the optimizer accepts images from a source an attacker controls |
+| [Script injection through link prefetch](https://github.com/vercel/next.js/security/advisories/GHSA-v7pf-f7p7-pj9g) | Medium | A `<Link>` in the App Router takes its `href` from user input. On 15.x, only with `experimental.clientSegmentCache` on |
+| [Middleware bypass with repeated query parameters](https://github.com/vercel/next.js/security/advisories/GHSA-v3w4-h9c5-whmh) | Medium | Middleware checks access with a query-based matcher, and the page doesn't check again |
+| [Font fetching trusts compromised authorities](https://github.com/vercel/next.js/security/advisories/GHSA-ccxq-p9j9-rxm5) | Medium | You build with Turbopack and `next/font/google`, and someone can intercept the build's network traffic |
+
+Vercel hosting doesn't put you in the clear. The first bug is specifically about Vercel-hosted apps: it can leak cache credentials and an OpenID Connect token. The three denial-of-service bugs are described for self-hosted servers, where one image request, or HEAD requests to a streaming route, can run the process out of memory.
 
 ## What to Do Today
 
-1. **Inventory every Next.js app.** Check the `next` version that is actually built and deployed, not just `package.json`: run `npm ls next` in each repo and check your container images. Include internal dashboards, marketing sites and preview environments.
-2. **Upgrade to 16.5.1 on a branch this week.** Use `npm install next@16.5.1` (16.5.1, a bug-fix backport released December 10, is `latest` on npm), or the experimental agent-based `npx next@canary upgrade` flow in the [upgrade docs](https://nextjs.org/docs/app/guides/upgrading/agent-upgrade). The [16.5 release post](https://nextjs.org/blog/next-16-5) lists no breaking changes, but it does change two defaults worth testing:
-   - Turbopack's disk cache garbage collector is now on by default (it was the `turbopackGc` flag in 16.4).
-   - `'use cache: remote'` entries can now be reused across deployments when the function's code and dependencies haven't changed. If you rely on a new deployment to clear that cache, test this specifically. Our [Next.js 16.5 upgrade guide](/blog/nextjs-16-5-upgrade-guide) walks through the cache audit, test plan and rollback.
-3. **Run your critical flows against 16.5.1.** Sign-in, checkout and billing webhooks, file uploads, middleware redirects and rewrites, and any route that uses caching. Ship 16.5.1 to production before December 15 if it passes. Then the security patch is a small, low-risk change on top.
-4. **Check your Node.js version at the same time.** `next@16.5.0` needs Node.js 20.9 or later. Since 20.x is past end of life and got no fix on December 9, move anything still on 20 to 22.24.0, 24.24.0 or 26.15.0 now.
-5. **Deploy Node.js now and book time for Next.js.** Put someone on call for December 15–16, with deploy access and a known rollback path. Keep the previous production deployment available for instant rollback.
-6. **Make Dependabot or Renovate ready.** Make sure update PRs for `next` aren't held back by a cooldown or grouping rule that would delay a security release by days.
+1. **Find every Next.js app.** Run `npm ls next` in each repo and check the version inside your container images. Include internal dashboards, marketing sites and preview environments.
+2. **Upgrade.** From 16.x:
+
+   ```bash
+   npm install next@16.5.2
+   ```
+
+   From 15.x or older:
+
+   ```bash
+   npm install next@15.5.31
+   ```
+
+   From 16.4 or earlier this is also a minor upgrade, so read our [Next.js 16.5 upgrade guide](/blog/nextjs-16-5-upgrade-guide) for the cache changes to test. From 13 or 14 it is a major one.
+3. **Choose what goes first.** Start with Vercel apps that redirect from Server Actions, and self-hosted apps that accept image uploads or stream responses.
+4. **Test, then deploy.** Cover sign-in, checkout, uploads, redirects and any route that uses caching. Keep the previous deployment ready for rollback.
+5. **Check your update bot.** Make sure a Dependabot or Renovate cooldown isn't holding back the `next` pull request.
+
+### If You Can't Upgrade Today
+
+The advisories give workarounds for some of the bugs:
+
+- **Streaming routes:** export a `HEAD` handler that returns a response with no body.
+- **Build files:** move `distDir` out of any served folder.
+- **Links:** check user-supplied `href` values against your app's own routes.
+- **Middleware:** check access in the destination route as well.
+- **Fonts:** switch to `next/font/local` with font files you trust.
+
+There is no known workaround for the credential disclosure, TIFF or PNG bugs. For those three, upgrading is the fix.
 
 ## How to Verify You're Safe
 
-After December 15:
+- **Check the deployed version.** Confirm that the running build or image reports 16.5.2 or 15.5.31. Checking the lockfile on your laptop isn't enough.
+- **Trace your redirects.** Search for `redirect(` in Server Actions and follow each target. Look for any in-app route that forwards to a URL taken from user input, such as a `next` or `returnTo` parameter. Limit those to known destinations even after you patch.
+- **Review credentials if you had that redirect chain.** The advisory doesn't say which credentials to rotate. A cautious step is to review what your Vercel OpenID Connect token can reach in your cloud accounts, and look for access you don't recognize.
+- **Replace the key if your build files were public.** Next.js normally creates a new Server Action key with each build. If you set [`NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`](https://nextjs.org/docs/app/guides/data-security) yourself, it stays the same across builds, so generate a new one. Rotate any secret that an inline Server Action captured.
+- **Look at recent restarts.** On self-hosted servers, check for out-of-memory kills near requests to `/_next/image` or HEAD requests to streaming routes.
 
-- Read each advisory and note which features it affects. Compare them with what your app actually uses.
-- Confirm that every deployed build reports the patched 16.5.x version. Check the built output or image, not the lockfile on your laptop.
-- Re-run the critical-flow tests from step 3 against the patched version before you promote it.
-- If an advisory affects a feature you expose to the internet and you were slow to patch, check request logs for the patterns the advisory describes once they're published.
+## Middleware Is Not an Access Check
 
-For Node.js, today: confirm every server, container base image and CI runner reports 22.24.0, 24.24.0, 26.15.0 or newer (`node -v`).
+The policy change matters beyond this release. The Next.js team says Proxy [is not an authorization boundary](https://nextjs.org/blog/december-2026-security-release#classification-of-proxy-middleware-bypasses), and that future bypasses will be fixed as regular bugs. A future bypass may therefore arrive without a security advisory to alert you.
+
+If middleware is the only thing protecting a page or API route, move the check next to the data: in the Server Component, Server Action, Route Handler or data access layer. Middleware can still redirect signed-out users for convenience.
 
 ## What to Watch Next
 
-- The Next.js advisories on December 15: affected versions, whether 15.5 gets a backport, and whether Vercel-hosted apps get platform-level protection.
-- Any report of exploitation after the details go public. Past Next.js bugs were scanned for within days. Recent campaigns have gone after old, long-fixed Next.js and React bugs on servers that were never patched, so a bug stays dangerous long after its fix is out.
+- **Exploitation reports.** We found none as of December 16. The fixes are public now, so others can study them.
+- **CVE numbers.** The GitHub advisories had none when we checked. Scanners that match on CVE IDs may miss these bugs for now, so check by version.
+- **Node.js.** The [December 9 Node.js release](/blog/nodejs-december-2026-security-release) fixed 17 more CVEs. Next.js 16.5.2 needs Node.js 20.9 or later, but 20.x is past end of life. Use a patched 22, 24 or 26 release.
 
 ## Related Reading
 
-- [Next.js Security Release on July 20: What SaaS Teams Should Do Before Patch Day](/blog/nextjs-july-2026-security-release)
-- [Node.js's November 11 Security Release: Check HTTP/2, TLS and Your Version Today](/blog/nodejs-november-2026-security-release-http2-tls)
+- [Next.js 16.5 Upgrade Guide: What Changes, What to Test, How to Roll Back](/blog/nextjs-16-5-upgrade-guide)
+- [Node.js's December 9 Security Release: 17 CVEs, and Who Needs to Patch First](/blog/nodejs-december-2026-security-release)
 - [Two Critical Next.js RCEs: A Self-Hosting Exposure Audit](/blog/nextjs-avif-windows-rce-exposure-audit)
 
 ## Next Step
 
-If your apps are already on 16.4 with good test coverage, getting to 16.5 is usually a short job, and December 15 becomes routine. The harder cases are apps on 15.x or 14.x, apps on Node.js 20, or apps without tests for sign-in and billing. In those cases the security patch turns into a framework and runtime upgrade under a deadline. The [Next.js development](/services/nextjs-development) service covers that kind of upgrade work. Bring your current `next` and Node.js versions, how you host the app, and a list of the flows you can't afford to break.
+If you're on 16.5.1 or 15.5.29, this is a patch bump you can ship today. It's harder if you're on 13 or 14, or if middleware is your only access check. The [Next.js development](/services/nextjs-development) service covers that kind of upgrade and access review. Bring your current `next` and Node.js versions, how you host the app, and a list of the flows you can't afford to break.

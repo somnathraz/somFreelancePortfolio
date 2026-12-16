@@ -961,3 +961,63 @@ Google retires gemini-4-argon on December 15, and your calls won't fail: they'll
 4. Or pick Neon ($3/$15, defaults to high thinking). Either way, switch yourself behind a flag instead of letting the redirect do it. Full brief: <canonical URL>
 
 **Validation.** `validate:blog --allow-short-brief` passed: 1,224 prose words, 3 internal links, metaTitle 53, description 156. `npx next build` (run directly, so the postbuild hook didn't run) passed. `npm run lint` crashed with a JavaScript heap out-of-memory error, even with an 8 GB heap. That is environmental: eslint ignores MDX ("no matching configuration"), so the post can't change the lint result. One matte cover was generated ("Gemini 4 Argon retires Dec 15" / "Switch to Carbon or Neon on your terms"); the text was checked.
+
+## 2026-12-14 notes
+
+**Verdict: none. No brief drafted.** Window: Dec 12 00:40 – Dec 14 03:00 UTC.
+
+- **GitHub reviewed advisories (npm and all ecosystems):** nothing new since the Dec 12 00:40 UTC Convex/d9 batch, which is already logged. Nothing new for Next.js either: the latest repo advisories are from Nov 3. The Dec 15 Next.js release is already covered by `nextjs-december-2026-security-release-16-5`. Latest `next` is 16.5.1 (Dec 7). `none`.
+- **npm malware feed Dec 12–14:** 20 entries. Most are single versions of `-darwin-arm64` / `-darwin-x64` platform-binary packages from small scopes (`@ttsc/graph-darwin-arm64` about 3.1k downloads a week, `@threadedstack/wmd-darwin-arm64` about 8.3k, and the rest under 2.2k), plus `ravi.bot`, `plasmite`, `hsight` and similar. No core-stack or widely used package is among them. They could be a campaign targeting platform-binary packages, or scanner false positives. `none` unless a popular package's platform binary is named (same pattern as the `@swc` watch item).
+- **"416 npm versions compromised" (Dec 6 dev.to/blog):** still no primary npm or GitHub record. `none` (unchanged from Dec 13).
+- **CISA KEV:** no additions found for Dec 12–13. The last stack item was Vite on Dec 11, already briefed. `none`.
+- **Provider status:** GitHub had a minor Webhooks incident on Dec 13 from 19:13 UTC, degraded performance, reported by a third-party tracker. Cloudflare had a Paris network-performance problem (resolved Dec 13, 11:00 UTC) and Mumbai entries. Nothing found for Vercel or Stripe. `none`: nothing for teams to act on.
+- **CodeQL Action v3 deprecation (December 2026, per GitHub changelog 2025-10-28):** "deprecated" means v3 gets no new updates; workflows keep running. No exact day was found, and nothing breaks on a deadline. `none`. If GitHub announces that v3 will stop working (a brownout or removal date), it would qualify as a forced migration.
+- **AI APIs:** OpenAI's GPT-5/o3 shutdown (Dec 11) and fine-tuning cutoff (Dec 15) are already covered or known. Gemini 4 Argon (Dec 15) was briefed yesterday. A secondary site claims Gemini speech-preview models shut down Dec 18, but cached deprecations-page snapshots say Nov 17 or give no date. Nothing was confirmed on a primary page, and the item is niche either way, so `none`. The Bedrock legacy table shows no December EOL in our search. Lyria/Live Music API shutdown Dec 15 (secondary): not in the stack, `none`.
+- **Chrome / Stripe:** no December breaking change or API sunset found. Stripe's latest versions are 2026-10-28 (Endive) and 2026-11-18, with no removal dates. `none`.
+- **Watch items re-checked:**
+  - DOMPurify CVE-2026-144292: still 3.5.1, no exploitation report. Stays `watch`.
+  - `@swc/anyformat-image-win32-ia32-msvc`: still 0.2.2, no confirmation. Stays `watch`.
+  - Convex advisories (Dec 12): no exploitation report; Wiz lists KEV "No" for the earlier `@convex-dev/auth` CVE-2026-141544. Stays `watch`. Current versions: convex 1.51.2, @convex-dev/auth 2.1.0.
+- **Not checked:** the live Gemini deprecations page (only cached snapshots were seen), the Anthropic deprecations page directly, the Prisma release notes.
+
+**Validation.** No post was written, so the validator, lint, build, cover and guard weren't run. Only this log changed. Nothing was committed and no notification was sent.
+
+## 2026-12-15 notes
+
+**Verdict: none. No brief drafted.** Window: Dec 13 – Dec 15 ~04:00 UTC (run at 09:19 IST).
+
+- **Next.js Dec 15 security release: watch (not out yet).** At ~04:00 UTC `next@latest` is still 16.5.1 and the repo's newest security advisories are the Nov 3 batch. Already covered by the live post `nextjs-december-2026-security-release-16-5` (updated Dec 12). Postable today as an **in-place refresh** (`updated: 2026-12-15`, `--refresh` guard) as soon as the advisories and the 16.5.x patch version are on GitHub/npm: add CVE IDs, affected ranges, fixed version, any backports, and whether Vercel-hosted apps are protected. A later run or the live session should do this; this run did not, because nothing was published yet.
+- **Convex (Dec 14, 16:11–16:22 UTC):** five new reviewed advisories. `@convex-dev/auth` critical ×2 (phone sign-in account takeover; password brute force bypassing the sign-in rate limit) and high (cross-table document modification via caller-controlled IDs), all `<0.0.99`, fixed 0.0.99. `convex` CLI high (hardcoded local deployment secret → code execution via malicious websites) and medium. Current versions: @convex-dev/auth 2.1.0, convex 1.51.2, so only teams still on the old 0.0.x auth line are affected. Stays `watch`: Convex isn't on the stack list and no exploitation is reported. Postable if exploitation is reported or Somnath wants Convex covered.
+- **Other npm reviewed advisories since Dec 13:** `tedious` CVE-2026-150442 (high, infinite loop via ENVCHANGE PACKET_SIZE; SQL Server driver), `parse-nested-form-data` CVE-2026-150447 (high, DoS). Not core stack: `none`.
+- **npm malware feed since Dec 13 (names only):** Baileys forks, `@exchangedevlab/*`, `@vitest-core/vitest` (scope lookalike of vitest, not a compromise of vitest), more small `-darwin-*` platform-binary packages, `mycore-*`, `@disjukr/execute` 0.1.11 (GHSA-rr7x-2gg5-2g7v, Dec 13). No popular legitimate package compromised: `none`.
+- **Provider status since Dec 13:** GitHub minor Webhooks (Dec 13, resolved). Cloudflare minor regional (Paris, Luoyang). OpenAI minor (ChatGPT/Codex errors; GPT-5.4 Scale Tier API errors in US, Dec 14 22:28, resolved). Vercel, npm, Anthropic: no incidents returned. `none`.
+- **AI APIs:** today's dated items are already covered or known (Gemini 4 Argon → Carbon redirect, briefed Dec 13; OpenAI fine-tuning cutoff; Lyria/Live Music shutdown, not in the stack). No new deprecation found for Anthropic or Bedrock. `none`.
+- **GitHub Actions:** CodeQL Action v3 deprecation (December, no breaking date found) unchanged. ARM32 runner retirement and a `pull_request_target` default change are reported only by a third-party site; not confirmed on the changelog in this run. `none`.
+- **Watch items re-checked:** DOMPurify CVE-2026-144292: still 3.5.1, no exploitation report, stays `watch`. `@swc/anyformat-image-win32-ia32-msvc`: still 0.2.2, no confirmation, stays `watch`. Convex: see above.
+- **Not checked:** Chrome release blog, Stripe changelog, Prisma release notes, Anthropic and Bedrock deprecation pages directly.
+
+**Validation.** No post written or refreshed, so validator, lint, build, cover and guard weren't run. Only this log changed; nothing committed, no notification sent.
+
+## 2026-12-16 notes
+
+**Verdict: post (in-place refresh of a live brief).** Slug: `nextjs-december-2026-security-release-16-5`. Window: Dec 14 – Dec 16 ~03:30 UTC (run at 08:48 IST). URL and original date (2026-12-03) kept, `updated` set to 2026-12-16.
+
+- **Next.js December security release (Dec 15): qualifies.** This was yesterday's `watch` item. 16.5.2 and 15.5.31 were published with eight advisories (5 high, 3 medium) at 21:24 UTC. The live post was out of date: it said a 15.5 backport was unconfirmed and that eight highs were coming. Rewritten with affected setups, fixes, workarounds and checks. No CVE IDs in the repo advisories and no exploitation report found. Sources: [release post](https://nextjs.org/blog/december-2026-security-release), [advisories](https://github.com/vercel/next.js/security/advisories), [support policy](https://nextjs.org/support-policy).
+- **GitHub reviewed advisories since Dec 14:** `semver` CVE-2026-137201 (medium, ReDoS; fixed 5.7.3 / 6.3.2 / 7.8.6). Very widely used, but only medium: `none`. Coder VS Code extension CVE-2026-69154 (high) and `network-ai` (high): not core stack, `none`. `tedious`, `parse-nested-form-data` and Convex were logged Dec 15.
+- **npm malware feed since Dec 14 (names only):** Baileys forks, `socketon`, `email-template-generator`, small platform-binary packages, `@exchangedevlab/*`, spam names. No popular package found: `none`.
+- **CISA KEV Dec 15:** ONLYOFFICE Workspace and VMware vCenter. Not in the stack: `none`.
+- **Provider status since Dec 14 12:00 UTC:** Vercel "Errors sending notifications" (major, resolved). Cloudflare AI Gateway Meta models and Workers API (minor, resolved). OpenAI Responses API background mode (minor, resolved) and ChatGPT items. Stripe card failures in Mexico (resolved). `none`. The GitHub, npm and Claude queries returned no rows, which was not confirmed as "no incidents".
+- **GitHub changelog:** Copilot models deprecated Dec 14; GHES 3.23 GA. No forced migration for SaaS CI seen in the titles: `none`.
+- **AI API, Stripe, Prisma deprecations:** one search, nothing new found from these vendors. `none`.
+- **Watch items re-checked:** DOMPurify still 3.5.1; `@swc/anyformat-image-win32-ia32-msvc` still 0.2.2; Convex: no KEV entry. All stay `watch`; they need an exploitation report or confirmation of compromise.
+- **Not checked:** Chrome release blog, Stripe changelog, Prisma release notes, and the Anthropic, Gemini and Bedrock deprecation pages directly.
+
+**Dev.to/Hashnode intro (prepared, not posted).** Next.js shipped 16.5.2 and 15.5.31 on December 15, fixing five high and three medium severity bugs, including one that can leak platform credentials from Vercel-hosted apps. Here is who is affected, what to patch first, and how to check that the fix is really deployed.
+
+**X thread outline (prepared, not posted).**
+1. Next.js 16.5.2 and 15.5.31 are out: 5 high and 3 medium severity fixes. There is no patched 13.x or 14.x.
+2. On Vercel? One bug can leak cache credentials and an OIDC token when a Server Action redirects to an app route that then redirects to an attacker's site. No workaround, so upgrade.
+3. Self-hosting? A crafted TIFF or PNG, or HEAD requests to a streaming route, can run the server out of memory.
+4. Next.js no longer treats middleware bypasses as vulnerabilities. Check access next to the data. Full brief: <canonical URL>
+
+**Validation.** `validate:blog --allow-short-brief` passed: 1,175 prose words, 3 internal links, metaTitle 55, description 154. `npm run lint` crashed out of memory, as on Dec 13. `npx eslint src scripts` ran and reported 53 errors and 33 warnings in existing code; this run changed no code. The cover was regenerated because the old subtitle said the fix was on 16.5.x only; two image calls, since the first put unrequested text on the laptop screen. The production build runs inside the publish guard.
