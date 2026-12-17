@@ -1,0 +1,109 @@
+---
+title: "Node.js's December 9 Security Release: 17 CVEs, and Who Needs to Patch First"
+metaTitle: "Node.js December 2026 Security Release: What to Patch"
+description: "Node.js 22.24.0, 24.24.0 and 26.15.0 fix 17 CVEs, four rated high. See who is exposed, what to do today, and why MongoDB driver users have a second check."
+primaryKeyword: "Node.js security release December 2026"
+date: "2026-12-10"
+updated: "2026-12-17"
+author: "Somanath Khadanga"
+readTime: "6 min read"
+category: "Security"
+tags:
+  - Node.js
+  - Node.js security
+  - TLS
+  - MongoDB
+  - SaaS security
+shareImage: "/images/blog/nodejs-december-2026-security-release.png"
+relatedService: "/services/production-readiness-upgrade"
+---
+
+![A server rack beside a key, a certificate and a clipboard checklist](/images/blog/nodejs-december-2026-security-release.png)
+
+On December 9, 2026, the Node.js project released 22.24.0, 24.24.0 and 26.15.0. The [official advisory](https://nodejs.org/en/blog/vulnerability/december-2026-security-releases) lists 17 CVEs: four high, twelve medium and one low. If you patched in November, you need to patch again, because several of these fixes complete earlier ones that turned out to be incomplete.
+
+Every supported line needs the update, but not every app is equally exposed. Most of the issues need a specific setup, such as client certificates handled in Node.js. One of the high-severity bugs is different: it can affect an ordinary API that accepts a public key or certificate from a customer.
+
+If you use MongoDB, there is a second check below. Two advisories for its Node.js driver were published on December 8, and a third followed.
+
+## What Happened
+
+These are the four high-severity issues. All of them affect 22.x, 24.x and 26.x.
+
+| CVE | What goes wrong | Who should care most |
+| --- | --- | --- |
+| CVE-2026-143948 | A public key or certificate in PEM format with encryption headers makes OpenSSL wait for a pass phrase on stdin. The whole process hangs, and `try/catch` does not help | Apps that parse keys or certificates supplied by users |
+| CVE-2026-143941 | A client resets an HTTP/2 stream during a file read and crashes the process | Servers that call `stream.respondWithFD()` |
+| CVE-2026-143942 | After TLS 1.2 renegotiation with an untrusted certificate, `socket.authorized` stays `true` | Servers using `requestCert` with `rejectUnauthorized: false` that check `authorized` themselves |
+| CVE-2026-143943 | A bracketed IPv6 host such as `[::1]` is checked against DNS names instead of IP addresses | Clients that connect to IPv6 addresses over TLS, typically with a private CA |
+
+The medium-severity group is mostly TLS and HTTP/2. Two are easy to miss in a code review:
+
+- **Refused clients can still reach your handler** (CVE-2026-144283). If you reject a client by calling `socket.destroy()` in a `secureConnection` listener, a request that arrived with the end of the handshake could still run.
+- **Proxy passwords in logs** (CVE-2026-144275). Some malformed proxy URLs still put credentials into error messages.
+
+The releases also update the bundled OpenSSL, undici, llhttp and zstd. The exact versions are in the release notes, for example [24.24.0](https://nodejs.org/en/blog/release/v24.24.0).
+
+**Not reported:** the Node.js advisory does not mention exploitation, and none of the four high-severity CVEs was in CISA's exploited list as of December 16.
+
+## Who Is Affected
+
+**Patch first** if any of these describe you:
+
+- Customers can give you a public key or certificate: SSO setup, signed webhooks, partner API keys or device registration. Look for untrusted input reaching `crypto.createPublicKey()`, `crypto.verify()` or `crypto.publicEncrypt()`, including inside libraries.
+- Node.js terminates TLS or HTTP/2 itself, without a proxy in front.
+- You use client certificates (mTLS), `server.addContext()` or an external TLS session cache.
+
+**Patch in your normal cycle this week** if Node.js sits behind a proxy that handles TLS and speaks HTTP/1.1 to your app, and you never parse keys from outside. That removes much of the inbound TLS and HTTP/2 exposure. It does not protect key parsing or outbound connections.
+
+**End-of-life versions**, including Node.js 20, get no fix here. The project says they are always affected when a security release occurs.
+
+**On Vercel**, you choose only the major version, and [its documentation](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions) says minor and patch updates roll out automatically when needed. The timing for this release is unconfirmed, so check the running version.
+
+## What to Do Today
+
+1. **List your runtime versions.** Run `node -v` in each running service. Then check `.nvmrc`, `engines`, CI config and every `FROM node:` line.
+2. **Move to 22.24.0, 24.24.0 or 26.15.0**, staying on your current major. These are minor releases, so run your test suite rather than treating them as a one-line patch.
+3. **Rebuild your images.** The official `node` images for all three versions were on Docker Hub by December 9. Use `docker build --pull` so an old cached base is not reused.
+4. **Roll out to one instance first**, then the rest. Watch error rates on anything that uses mTLS or outbound proxies, where behavior has been tightened.
+5. **If you can't patch key parsing today**, pause the endpoint that accepts keys, or reject PEM input containing `Proc-Type` or `DEK-Info` headers before it reaches `crypto`. This is our suggestion based on how the bug is described. The advisory lists no workaround.
+
+## MongoDB Users: Check the Driver Too
+
+GitHub published two advisories for the `mongodb` npm package on December 8. The fixed versions have been available since around the start of November.
+
+- **[CVE-2026-126837](https://github.com/advisories/GHSA-qmhq-mh7j-xr7c), critical.** An attacker who controls the DNS responses your driver receives can redirect a `mongodb+srv://` connection to their own host, and TLS does not stop it. Versions from 3.3.3 up to, but not including, 7.8.0 are affected. Plain `mongodb://` strings are not.
+- **[CVE-2026-119179](https://github.com/advisories/GHSA-77w5-j825-v4qm), high.** If you set `timeoutMS`, a timed-out write can leave its reply on a pooled connection, and the next operation receives it. In a multi-user app, that can show one customer's data to another. It is fixed in 6.22.0 and 7.8.0.
+
+A third advisory, [CVE-2026-126835](https://github.com/advisories/GHSA-c5cf-gf4q-92vj) (medium), can leak sign-in tokens for apps that use the driver's OIDC login. It is fixed in 7.9.0, so treat that as your minimum if you use OIDC.
+
+Two details matter when you upgrade:
+
+- **6.22.0 fixes only the second issue.** For `mongodb+srv://`, you need 7.8.0 or later, or a `mongodb://` string that lists the hosts.
+- **The fix turns `timeoutMS` off.** The [7.8.0 release notes](https://github.com/mongodb/node-mongodb-native/releases/tag/v7.8.0) say the option is still accepted but has no effect. If you rely on it, set `serverSelectionTimeoutMS`, `waitQueueTimeoutMS`, `socketTimeoutMS` and `maxTimeMS` instead, or you will have lost those limits without an error.
+
+**Using Mongoose?** Run `npm ls mongodb`. Mongoose 9.13.6 asks for driver `~7.9`, which is fixed. Mongoose 8.24.15 asks for `~6.20.0`, so updating within 8.x does not bring in either fix. Until you move to 9.x, remove `timeoutMS` and use a `mongodb://` host list.
+
+## How to Verify You Are Safe
+
+- `node -v` inside every running container shows 22.24.0, 24.24.0, 26.15.0 or newer. Check production, not only CI.
+- `node -p process.versions.openssl` returns 3.5.10 or newer on the official builds. Distribution packages may link a different OpenSSL.
+- If you use client certificates, test that a certificate from an untrusted CA is refused, including after renegotiation on TLS 1.2.
+- `npm ls mongodb` shows 7.8.0 or later everywhere (7.9.0 with OIDC), or you have confirmed that the service uses neither `mongodb+srv://` nor `timeoutMS`.
+- A search for `timeoutMS` across code and connection strings returns nothing you still depend on.
+
+## What to Watch Next
+
+- **More follow-up fixes.** Several December CVEs complete earlier patches, so expect to repeat this process.
+- **The Next.js security release** that followed on December 15. If you run Next.js, [upgrade to 16.5.2 or 15.5.31](/blog/nextjs-december-2026-security-release-16-5) in the same deploy window.
+- **`ws` 8.23.2 or later.** That version, also released on December 9, fixes [two high-severity denial-of-service bugs](https://github.com/websockets/ws/releases/tag/8.23.2). If you run WebSocket servers, include it in the same restart.
+
+## Related Reading
+
+- [Node.js's November 11 Security Release: Check HTTP/2, TLS and Your Version Today](/blog/nodejs-november-2026-security-release-http2-tls)
+- [Node.js 26 Is Now LTS: A SaaS Production Upgrade Plan](/blog/nodejs-26-saas-production-upgrade)
+- [Mongoose's November Advisories: Check sanitizeFilter and Your Version Today](/blog/mongoose-sanitizefilter-security-advisories-november-2026)
+
+## Next Step
+
+With one or two services and a working test suite, this is a short job you can do in-house. It takes longer if you don't know which version each service runs, or where customer-supplied keys are parsed. A [production readiness upgrade](/services/production-readiness-upgrade) covers that inventory, the image rebuild policy and a rollback plan. Bring a list of your services, their Node.js versions and the output of `npm ls mongodb`.
