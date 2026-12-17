@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { format } from 'date-fns';
 import { Navbar } from '@/components/Navbar';
@@ -8,7 +8,7 @@ import { ClientMobileNav } from '@/components/ClientMobileNav';
 import { BlogCTA } from '@/components/BlogCTA';
 import { AuthorBio } from '@/components/AuthorBio';
 import { Footer } from '@/components/Footer';
-import { getPostBySlug, getPostSlugs, getRelatedPosts } from '@/lib/blog';
+import { findPostSlug, getPostBySlug, getPostSlugs, getRelatedPosts } from '@/lib/blog';
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import remarkGfm from 'remark-gfm';
 import { BlogTracker } from '@/components/ai-helper/BlogTracker';
@@ -61,6 +61,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
     const { slug } = await params;
+    if (!findPostSlug(slug)) notFound();
     const post = getPostBySlug(slug);
     const shareImage = getPostShareImage(post);
     const seoTitle = post.frontmatter.metaTitle || post.frontmatter.title;
@@ -109,6 +110,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function BlogPost({ params }: { params: Promise<{ slug: string }> }) {
     const { slug } = await params;
+    if (!findPostSlug(slug)) notFound();
     const post = getPostBySlug(slug);
 
     if (slug !== post.slug) {
