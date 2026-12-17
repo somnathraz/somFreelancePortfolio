@@ -4,7 +4,7 @@ metaTitle: "pnpm 12 Global Virtual Store Advisory: What to Check"
 description: "pnpm rated a path traversal in pnpm 12.0 to 12.9 critical (CVSS 10). Who is exposed, how to check your pin and settings, and what the Nov 22 releases change."
 primaryKeyword: "pnpm 12 global virtual store advisory"
 date: "2026-11-23"
-updated: "2026-12-07"
+updated: "2026-12-17"
 author: "Somanath Khadanga"
 readTime: "6 min read"
 category: "Security"
@@ -67,6 +67,8 @@ These items appear in the release notes for both 12.23.0 and 11.29.0:
 
 **Updated November 24:** npm's [`latest` tag](https://registry.npmjs.org/-/package/pnpm/dist-tags) now points to **12.23.0**, and `latest-11` to **11.29.0**. On November 23 both were still on `next` tags. A project that pins an older version stays on it until you change the pin.
 
+**Updated December 17:** `latest` is now **12.29.0** and `latest-11` is **11.29.1**. Use those as your targets. The minimum safe versions in this post have not changed.
+
 ## Update November 29: a High pnpm 11 Lockfile Advisory
 
 On November 28 the maintainers published [GHSA-vhr2-359g-qgjm](https://github.com/pnpm/pnpm/security/advisories/GHSA-vhr2-359g-qgjm), rated high (CVSS 7.5). It affects the TypeScript pnpm 11 line, **11.5.3 up to but not including 11.28.5**. The fix has been on npm since October 6 (11.28.5). The advisory says the Rust pnpm 12 is not affected.
@@ -80,11 +82,11 @@ Two details change the checklist above:
 
 A second advisory the same day, [GHSA-8phr-vrxr-cgqc](https://github.com/pnpm/pnpm/security/advisories/GHSA-8phr-vrxr-cgqc) (medium, CVSS 4.3), covers unbounded gzip decompression of tarballs before 11.28.1. A small package can exhaust memory during install. It is a denial-of-service, not code execution.
 
-Neither advisory had a CVE ID or an entry in GitHub's global advisory database when checked on November 29, so scanners may not flag them yet. Neither mentions exploitation.
+Neither advisory had a CVE ID on November 29. Both got one on December 14: [CVE-2026-151531](https://nvd.nist.gov/vuln/detail/CVE-2026-151531) for the lockfile bypass and [CVE-2026-151532](https://nvd.nist.gov/vuln/detail/CVE-2026-151532) for the gzip issue. The ranges are the same, so a scanner that flags them now is reporting these issues, not new ones. Neither advisory mentions exploitation.
 
 **What to do on pnpm 11:**
 
-1. Find every pin below 11.28.5, using the commands in step 1 below. Move to **11.29.0**, the current `latest-11`, which also carries the November 22 fixes.
+1. Find every pin below 11.28.5, using the commands in step 1 below. Move to **11.29.1**, the `latest-11` release as of December 17, which is newer than the November 22 fixes in 11.29.0.
 2. Until every CI job is upgraded, don't run `pnpm install` on pull requests from forks in jobs that have secrets.
 3. For lockfile changes from outside contributors, look for `type: variations` entries with a `tarball:` URL that isn't your registry:
 
@@ -93,6 +95,13 @@ grep -n -A6 'type: variations' pnpm-lock.yaml | grep 'tarball:'
 ```
 
 Any hit pointing outside your registry needs an explanation before merge. An empty result is a triage signal, not proof.
+
+## Update December 17: Two Smaller pnpm Advisories
+
+Two more advisories came out in December. Neither is as serious as the ones above, and the current releases are outside both affected ranges.
+
+- **pnpm 11.0.9 up to but not including 11.28.5 (medium, CVSS 5.4).** [GHSA-xwqh-w7q3-hm98](https://github.com/pnpm/pnpm/security/advisories/GHSA-xwqh-w7q3-hm98), published December 2. A malicious git dependency can bundle a symlink that makes pnpm copy files from outside the cloned repository into `node_modules` and the store. It works with `--ignore-scripts`. If you already moved to 11.28.5 or later for the lockfile issue, you have this fix too.
+- **pnpm 12.25.0 and 12.25.1 (low, CVSS 3.1).** [GHSA-pr7v-3fmr-r8wp](https://github.com/pnpm/pnpm/security/advisories/GHSA-pr7v-3fmr-r8wp), published December 10. A crafted tarball can install different files under pnpm than under npm, with no warning. It is fixed in 12.26.0.
 
 ## What to Do Today
 
@@ -114,7 +123,7 @@ pnpm config get virtualStoreType
 
 `undefined` means unset, so project installs use the default, off. `true` or `global` means on.
 
-3. **Upgrade anything on 12.0 to 12.9.** 12.10.0 is the minimum; 12.23.0 is the current default. Run `pnpm self-update` in a project that pins pnpm, and commit the changed pin. With Homebrew, use `brew upgrade pnpm`. Update pinned versions in Dockerfiles and workflows too.
+3. **Upgrade anything on 12.0 to 12.9.** 12.10.0 is the minimum for this advisory; 12.29.0 is npm's default as of December 17. Don't stop at 12.25.0 or 12.25.1, which have the tarball issue above. Run `pnpm self-update` in a project that pins pnpm, and commit the changed pin. With Homebrew, use `brew upgrade pnpm`. Update pinned versions in Dockerfiles and workflows too.
 4. **Can't upgrade today?** The advisory's interim advice is to keep the global virtual store off. In `pnpm-workspace.yaml`, set:
 
 ```yaml
@@ -123,12 +132,12 @@ enableGlobalVirtualStore: false
 
 Also remove any `virtualStoreType: global`, because it wins when both are set. Avoid `pnpm add -g` until you upgrade.
 
-5. **Test 12.23.0 or 11.29.0 on a branch.** pnpm's default `minimumReleaseAge` is one day, and these versions were published around 13:20 and 13:58 UTC on November 22, so an earlier update may be refused. Wait rather than turning the check off. Expect failures if a dependency relied on local paths or exotic subdependencies. 12.23.0 also removes platform variants.
+5. **Test 12.29.0 or 11.29.1 on a branch.** pnpm's default `minimumReleaseAge` is one day, so it may refuse a release published in the last 24 hours. Wait rather than turning the check off. Expect failures if a dependency relied on local paths or exotic subdependencies. 12.23.0 also removed platform variants.
 6. **Review lockfile changes like code.** Require review on `pnpm-lock.yaml` in pull requests, and use `pnpm install --frozen-lockfile` in CI. A frozen install stops pnpm from rewriting the lockfile, but it trusts what the lockfile says, so review still matters.
 
 ## How to Verify You're Safe
 
-- `pnpm --version` inside the CI job and the built image prints 12.10.0 or later, not just on your laptop.
+- `pnpm --version` inside the CI job and the built image, not just on your laptop, prints 12.26.0 or later on pnpm 12, or 11.28.5 or later on pnpm 11. Those versions are outside every advisory range covered here, but pnpm 11 needs 11.29.0 or later for the November 22 fixes as well.
 - If you ran an affected version with the store on, look for odd versions in the lockfile. This is a rough triage check, and it can miss cases or flag harmless lines:
 
 ```bash
@@ -142,7 +151,7 @@ An empty result is reassuring, not proof. If an exposed runner installed untrust
 
 ## What to Watch Next
 
-- CVE IDs and global advisory database entries for the two pnpm 11 advisories from November 28 (the pnpm 12 advisory got its CVE on December 6).
+- CVE IDs for the two December advisories. They had none on December 17, so scanners may not flag them yet.
 - Any report of exploitation, or a clarification about global installs.
 - The global virtual store becoming a default. pnpm's docs say that is the goal, so this setting will not stay niche.
 

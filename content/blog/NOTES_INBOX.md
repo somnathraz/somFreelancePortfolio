@@ -197,3 +197,14 @@ slot: Monday (buyer post, editorial guide queue week 11; weeks 9 and 10 are bloc
 framing: educational; the broken-data-chain example is labelled illustrative. No personal or client stories. Not legal advice (stated in the post).
 sources: US Copyright Office Circular 30; GDPR Art. 28; ICO controller-processor contract guidance; Studio /white-label-web-development page.
 optional for the author: for week 9 send one project's real before/after performance numbers; for week 10 the auth platform facts you can verify.
+
+
+---
+
+### The idempotency race (traps: Payments day 3)
+status: used (auto-written 2026-12-17 as content/blog/idempotency-key-race-condition.mdx)
+slot: Thursday
+framing: educational scenario; a common developer mistake, never "it happened to me". First person only for what was built in the repo.
+source: interview-traps systems/payments/02-idempotency-race (README, bug.ts, fix.ts, episode.ts, proof.test.ts), commit bed071e on 2026-11-15. README output quoted: bug "25 of 50 apps retried ... 25 charged twice, ₹50,000 extra, every one told PAID"; fix "Every customer charged once: ₹1,00,000". Caveats stated: in-process bank stand-in at 60 ms, retries timed at 10 ms to land in the gap, pending rows left when the process dies.
+external sources: PostgreSQL docs (INSERT ON CONFLICT, Read Committed), IETF draft-ietf-httpapi-idempotency-key-header-09 (409 for a concurrent retry), Stripe low-level error guide.
+why this topic: newest finished trap with no post; no repo commits since 2026-11-23. Next Thursday candidates: the double charge on retry (Payments day 2, overlaps with this post, so a short one or skip), or the Payments rollup once days 5-7 land.

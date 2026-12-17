@@ -3,7 +3,7 @@ title: 'When GitHub Goes Down: A SaaS Release Continuity Playbook'
 metaTitle: 'GitHub Outage: A SaaS Release Continuity Playbook'
 description: 'A practical plan for keeping SaaS rollback, hotfix and incident work available when GitHub, Actions or another delivery control plane is down.'
 date: '2026-09-02'
-updated: '2026-10-27'
+updated: '2026-12-05'
 author: Somanath Khadanga
 category: Production Readiness
 tags:
@@ -26,6 +26,19 @@ That distinction became visible on August 17, 2026. GitHub says its outage laste
 Your running SaaS may have stayed healthy throughout that event. But could the team inspect the code, coordinate an incident, roll back a bad release or ship a critical fix?
 
 Release continuity is the ability to make the safest necessary production change when a development platform is unavailable. It is not a demand for a second copy of every CI system. For most small teams, the right answer is a deliberately narrow emergency path built around known source, previously verified artifacts, independent access and rehearsed decisions.
+
+## December 2, 2026 Update: Check for Workflow Runs That Never Started
+
+On December 2, 2026, GitHub reported a critical incident from 16:26 to 20:51 UTC that delayed Actions, webhooks, notifications, issues, pull requests and fine-grained token creation. GitHub's [incident updates](https://stspg.io/1vhl5mtky7g3) say a database-related cascading failure was the cause, and that some workflow-triggering events, including push and pull request events, were not processed and cannot be replayed automatically. GitHub says to repeat them by pushing a new commit, updating the pull request or re-running the workflow. A root cause analysis had not been published when this update was written.
+
+If your deploys run from Actions, compare what is live with what was merged during that window:
+
+1. List commits merged to your release branches between roughly 16:00 and 21:00 UTC on December 2.
+2. For each one, confirm a workflow run exists and finished. A missing run is the failure mode here, not a red one.
+3. Confirm that the version reported by production matches the latest merged commit, then re-run or push to trigger anything that never started.
+4. Check webhook-driven integrations (deploy hooks, chat notifications, ticket sync) for deliveries from the same window.
+
+This is the gap the rest of this playbook is about: knowing what is deployed should not depend on the platform that just had the outage.
 
 ## Map the Delivery Control Plane Before Adding Tools
 
@@ -208,5 +221,12 @@ The review should be repeated after changing the code host, registry, cloud iden
 The August outage is not an argument to abandon GitHub or operate two complete software factories. It is a reminder that a healthy production system can still become unchangeable when its delivery control plane fails.
 
 For most SaaS teams, the practical target is modest: recoverable source, retained verified artifacts, a narrow independent rollback identity, an external runbook and a tested decision process. That gives the team a safe way to wait, roll back or fix the product without turning a provider incident into an improvised security exception.
+
+## Related Reading
+
+- [Minimum viable observability for SaaS](/blog/minimum-viable-observability-saas)
+- [Your Next.js CI Is Rebuilding Everything](/blog/nextjs-turbopack-build-cache-ci-guide)
+
+## Next Step
 
 Release continuity belongs beside backups, monitoring and incident response in any [production-readiness review](/services/production-readiness-upgrade). Build the smallest path that meets the business recovery need, then prove it works before an outage chooses the timing for you.

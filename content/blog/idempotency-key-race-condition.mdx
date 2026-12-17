@@ -1,0 +1,186 @@
+---
+title: "You Added an Idempotency Key. It Still Charged Twice."
+metaTitle: "Idempotency Key Race Condition: Why It Still Charges Twice"
+description: "An idempotency key race condition lets a retry charge twice while the first request is still at the bank. See the bug and the one-statement Postgres fix."
+primaryKeyword: "idempotency key race condition"
+date: "2026-12-17"
+updated: "2026-12-17"
+author: "Somanath Khadanga"
+readTime: "7 min read"
+category: "SaaS Architecture"
+tags:
+  - idempotency
+  - payments
+  - PostgreSQL
+  - race conditions
+  - interview traps
+shareImage: "/images/blog/idempotency-key-race-condition.png"
+relatedService: "/services/production-readiness-upgrade"
+faq:
+  - question: "Why does an idempotency key still allow a double charge?"
+    answer: "Because many implementations check the key first and save it only after the charge. A retry that arrives while the first charge is in progress finds no saved key, so it charges too. The key has to be claimed before the charge starts."
+  - question: "What should the API return when a retry arrives mid-charge?"
+    answer: "Tell the client that the first request is still in progress, and do not start a second charge. An HTTP 409 with a clear error body is a common choice. The client should wait and ask again with the same key."
+---
+
+![Diagram of a payment flow: a request arrives, claims the key, calls the bank, then saves the result](/images/blog/idempotency-key-race-condition.png)
+
+Adding an idempotency key is the standard answer to "what if the customer pays twice?" The client sends a unique key with each payment, and the server remembers the keys it has seen. A retry with the same key gets the stored result instead of a new charge.
+
+Many implementations do exactly that, pass review, and still charge twice. The key is fine. The problem is when the server saves it.
+
+This post covers the idempotency key race condition: the version most people write, why its tests pass, and a fix that mostly moves one statement. I built it as a runnable trap in the [interview-traps repo](https://github.com/somnathraz/interview-traps/tree/main/systems/payments/02-idempotency-race), and there is a lesson version on the [trap page](https://somanathkhadanga.com/labs/traps/payments-idempotency-race).
+
+## The version that passes review
+
+Here is the broken endpoint, shortened from `bug.ts`:
+
+```ts
+const seen = await db.query(
+  "SELECT charge_id FROM payments WHERE idempotency_key = $1",
+  [key],
+);
+if (seen.rows.length > 0) return `PAID ${seen.rows[0].charge_id}`;
+
+const charge = await bank.charge(orderId, amount);
+
+await db.query(
+  `INSERT INTO payments (idempotency_key, order_id, amount, status, charge_id)
+   VALUES ($1, $2, $3, 'succeeded', $4)
+   ON CONFLICT (idempotency_key) DO NOTHING`,
+  [key, orderId, amount, charge.id],
+);
+return `PAID ${charge.id}`;
+```
+
+It reads well: look up the key, return the old answer if there is one, otherwise charge and save. There is even a unique index on the key.
+
+A normal test agrees. Send a payment, wait for it to finish, send it again. The `SELECT` finds the row and nothing is charged. The repo's first proof test does this for 50 customers, and the bank sees 50 charges.
+
+That test has one hidden assumption: the retry comes *after* the first request has finished.
+
+## What happens when the retry comes early
+
+Retries often come early. A customer double-taps Pay. Or the app gives up after a few seconds while the bank is still working, then sends the request again.
+
+Now follow two requests with the same key:
+
+1. Request 1 looks up the key, finds nothing, and calls the bank.
+2. The bank is slow. Request 1 waits.
+3. The retry looks up the key. Nothing has been saved yet, so it finds nothing too.
+4. The retry calls the bank. That is the second charge.
+5. Both requests try to save. One row goes in, and the other insert does nothing.
+
+This is check-then-act, the same shape behind the [double-booked seat](/blog/double-booked-seat-booking-race-condition). The check is only true at the moment it runs. Here the slowest step in the whole request sits between the check and the write, so the gap is as long as the bank is slow.
+
+In the repo's scenario, 50 customers pay ₹2,000 each at the same time. Every second app retries 10 ms later, while its first request is still at the bank. The run prints:
+
+```text
+25 of 50 apps retried while the first request was still at the bank.
+All passed the key check: 25 charged twice, ₹50,000 extra, every one told PAID.
+```
+
+**What is real and what is staged:** the database is real Postgres. The bank is an in-process stand-in that keeps a ledger and takes 60 ms per charge, and the retries are timed to land in the gap. So 25 of 50 is not a rate to expect in production. It shows that every retry landing in that gap gets through.
+
+## Why nobody notices
+
+Look at the last query again. `ON CONFLICT DO NOTHING` is usually added so that a retry does not throw an error. It works too well. The [Postgres docs](https://www.postgresql.org/docs/current/sql-insert.html#SQL-ON-CONFLICT) say this option simply avoids inserting the row, so the second save quietly does nothing.
+
+The result is one row in your table and two charges at the bank. Both requests answered PAID, and no error was logged. Your own data looks correct. The extra charge shows up only in the processor's records or on the customer's statement.
+
+## The fix: claim the key, don't check it
+
+Keep the same statement and move it to the front, before the bank call:
+
+```ts
+// 1. Claim: the unique index lets exactly one request in
+const claimed = await db.query(
+  `INSERT INTO payments (idempotency_key, order_id, amount, status)
+   VALUES ($1, $2, $3, 'pending')
+   ON CONFLICT (idempotency_key) DO NOTHING RETURNING id`,
+  [key, orderId, amount],
+);
+
+// 2. Lost the claim: read the stored result, never charge
+if (claimed.rowCount === 0) {
+  const { rows } = await db.query(
+    "SELECT status, charge_id FROM payments WHERE idempotency_key = $1",
+    [key],
+  );
+  return rows[0].status === "succeeded"
+    ? `PAID ${rows[0].charge_id}`
+    : "PROCESSING";
+}
+
+// 3. Won the claim: charge, then record
+const charge = await bank.charge(orderId, amount, key);
+await db.query(
+  "UPDATE payments SET status = 'succeeded', charge_id = $2 WHERE idempotency_key = $1",
+  [key, charge.id],
+);
+return `PAID ${charge.id}`;
+```
+
+After the charge, `ON CONFLICT DO NOTHING` was hiding a problem. Before the charge, it decides who may charge. If a row comes back, this request owns the payment. If nothing comes back, someone else does.
+
+With the same customers and the same early retries, the fixed run prints: "Each retry found the key claimed and got PROCESSING. Every customer charged once: ₹1,00,000."
+
+The fix also passes the key to the bank, which the broken version did not do. That could hide whether the claim really works, so the proof test counts the calls that reach the bank. There are exactly 50. The retries were stopped by the claim, not by the bank's own duplicate check.
+
+## What the retry should hear
+
+`PROCESSING` is a new answer your client has to handle. It means: the first request is still running, so wait and ask again with the same key.
+
+Public APIs treat this case in a similar way. The [IETF draft for the Idempotency-Key header](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/) says a server should reply with HTTP 409 when a retry arrives while the original is still being processed. It is still a draft, not a finished standard. [Stripe's error guide](https://docs.stripe.com/error-low-level) gives clients the matching advice: if a 409 means the same key is still running, wait and retry with that key, because a new key can start a second operation.
+
+That last part is worth checking in your own app. The key must be created once per payment and reused on every retry. If the client makes a new key on each tap, the server cannot help.
+
+## Fixes that look right but are not
+
+- **Wrap the `SELECT` and `INSERT` in a transaction.** Under Postgres's default level, Read Committed, a `SELECT` [sees only data committed before it began](https://www.postgresql.org/docs/current/transaction-iso.html#XACT-READ-COMMITTED). Both requests still find no row. It also puts a bank call inside a transaction, which is [its own bug](/blog/api-call-inside-database-transaction).
+- **Use `SELECT ... FOR UPDATE`.** It locks rows that exist. A brand-new key has no row to lock.
+- **Rely only on the processor's key.** Always send it, as a second layer. But your own database still needs to know that a payment is in progress.
+
+A Redis `SET key NX` claim can work. You then have to decide what happens if Redis loses the key.
+
+## What this fix does not solve
+
+If the process dies after the claim, the row stays `pending`. The bank may or may not have charged the card, and retries will keep hearing `PROCESSING`. You need a job that finds old `pending` rows, asks the processor what happened, and finishes the record. Until then, treat `pending` as unknown, not as failed.
+
+The short version above also leaves out two checks a real endpoint needs: what to store when the bank declines the card, and an error when the same key arrives with a different amount.
+
+## The rule
+
+**Don't check the idempotency key, claim it.** One `INSERT ... ON CONFLICT DO NOTHING` before the charge. Whoever inserts the row charges, and everyone else reads it.
+
+To check your own code:
+
+1. Find where the key is saved. If that happens after the external call, you have this race.
+2. Confirm there is a unique constraint on the key, scoped to the customer or account if keys can repeat between them.
+3. Write a test that sends the retry while the first call is still waiting. Make the fake bank slow on purpose.
+4. Count calls at the fake bank, not rows in your table. The table looks fine in both versions.
+5. Add an alert for rows that stay `pending` too long.
+
+A developer who knows the code can usually fix one endpoint this way without outside help. Get a second reviewer when charges can start from several places, such as checkout, webhooks and background jobs.
+
+## Frequently Asked Questions
+
+### Why does an idempotency key still allow a double charge?
+
+Because many implementations check the key first and save it only after the charge. A retry that arrives while the first charge is in progress finds no saved key, so it charges too. The key has to be claimed before the charge starts.
+
+### What should the API return when a retry arrives mid-charge?
+
+Tell the client that the first request is still in progress, and do not start a second charge. An HTTP 409 with a clear error body is a common choice. The client should wait and ask again with the same key.
+
+## Related Reading
+
+- [Your Transaction Rolled Back. The Charge Didn't.](/blog/api-call-inside-database-transaction)
+- [The Double-Booked Seat: Fixing a Booking Race Condition in Postgres](/blog/double-booked-seat-booking-race-condition)
+- [The Coupon the AI Wrote: Why Usage Limits Break Under Load](/blog/ai-coupon-api-usage-limit-race)
+
+## Next Step
+
+Run it yourself: clone the [interview-traps repo](https://github.com/somnathraz/interview-traps), then run `npm run payments:bug -- idempotency-race` and the matching `payments:fix`.
+
+If your SaaS takes payments and your records do not always match the processor's, that is the kind of problem my [production readiness upgrade](/services/production-readiness-upgrade) covers. Bring the payment endpoint, the code that creates the key, and one order that did not match.

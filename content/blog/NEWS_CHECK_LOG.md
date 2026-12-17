@@ -1021,3 +1021,28 @@ Google retires gemini-4-argon on December 15, and your calls won't fail: they'll
 4. Next.js no longer treats middleware bypasses as vulnerabilities. Check access next to the data. Full brief: <canonical URL>
 
 **Validation.** `validate:blog --allow-short-brief` passed: 1,175 prose words, 3 internal links, metaTitle 55, description 154. `npm run lint` crashed out of memory, as on Dec 13. `npx eslint src scripts` ran and reported 53 errors and 33 warnings in existing code; this run changed no code. The cover was regenerated because the old subtitle said the fix was on 16.5.x only; two image calls, since the first put unrequested text on the laptop screen. The production build runs inside the publish guard.
+
+## 2026-12-17 notes
+
+**Verdict: post (in-place refresh of a live brief).** Slug: `react2steal-nextjs-secret-theft-check`. Window: Dec 15 – Dec 17 ~03:45 UTC (run at 09:08 IST). URL and original date (2026-11-28) kept, `updated` set to 2026-12-17, existing cover kept.
+
+- **Next.js middleware bypass CVE-2025-29927 added to CISA KEV (Dec 16): qualifies.** Due date Dec 19 for federal agencies, forensic triage required; SSVC says exploitation active and automatable; CVSS 9.1. Fixed March 2025 in 12.3.5, 13.5.9, 14.2.25 and 15.2.3. Refreshed the React2STEAL post because it already covered this CVE as one of that campaign's entry points. CISA names no campaign, and the post says so. Sources: [KEV entry](https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2025-29927) (read from the KEV JSON feed), [NVD](https://nvd.nist.gov/vuln/detail/CVE-2025-29927) (read through its API), [advisory](https://github.com/advisories/GHSA-f82v-jwr5-mffw), [Vercel postmortem](https://vercel.com/blog/postmortem-on-next-js-middleware-bypass), [Cloudflare WAF note](https://developers.cloudflare.com/changelog/2025-03-22-next-js-vulnerability-waf/).
+- **Next.js Dec 15 advisories now have some CVE IDs:** CVE-2026-154798 to -154801 on four of the five highs (GHSA-4f2j-f7g9-g3gf, GHSA-7v27-pfr2-q832, GHSA-8887-pcm3-cj28, GHSA-88fg-wmqf-r2vf). The live post `nextjs-december-2026-security-release-16-5` still says there are none. Not changed in this run (one post per run); needs a one-line update.
+- **GitHub reviewed advisories since Dec 15:** Vite CVE-2026-140097 republished Dec 16 (already briefed Dec 12). Others were vllm, http4s, MONAILabel and Erlang packages: not core stack, `none`.
+- **npm malware feed since Dec 15 (names only):** Baileys forks, `gs-uitk-*` and `softswiss*` names, small `*-web` packages, more small-scope platform binaries, plus `@senpi/runtime` and `@expofp/floorplan`. No popular package seen: `none`.
+- **Other CISA KEV Dec 16:** SAP, Veeam, F5, Cisco, FortiWeb, Argo CD, Grafana, Apache and others. Not the stack: `none`.
+- **GitHub CLI 2.108 (Dec 16):** new `gh auth login` sign-ins get expiring tokens by default. Existing credentials don't change and there is an opt-out: `none`.
+- **Provider status since Dec 15:** GitHub minor (Docker outage, Dec 16), Cloudflare R2 write errors (minor), Vercel sin1 latency, all resolved. Claude, npm and Supabase queries returned no rows, which was not confirmed as "no incidents". `none`.
+- **AI APIs:** Claude Opus 4.5 retires January 22, 2027 (Anthropic deprecations page, announced Nov 23). `watch`: a confirmed forced migration with no post yet, outside this 48-hour window and lower impact than today's item; postable as a brief or a Wednesday guide. Gemini Argon redirect (Dec 15) already briefed; OpenAI self-serve fine-tuning shutdown (Dec 15) already known.
+- **Watch items re-checked:** DOMPurify still 3.5.1 and not in KEV; `@swc/anyformat-image-win32-ia32-msvc` still 0.2.2; Convex has no KEV entry. All stay `watch`.
+- **Not checked:** Prisma beyond its GitHub releases, Chrome release blog. The Bedrock and Stripe pages loaded but a date search found nothing, so they weren't confirmed.
+
+**Dev.to/Hashnode update note (prepared, not posted; both copies are already live).** CISA has added the Next.js middleware bypass, CVE-2025-29927, to its list of exploited vulnerabilities, 21 months after the fix shipped. Here is who is still exposed, what to block and upgrade today, and why middleware should not be your only access check.
+
+**X thread outline (prepared, not posted).**
+1. CISA added CVE-2025-29927 to its exploited list on Dec 16. One request header can skip Next.js middleware, including any login check you do there.
+2. Exposed: `next` older than 12.3.5 / 13.5.9 / 14.2.25 / 15.2.3, self-hosted with `next start` or standalone, with access checks in middleware. Vercel, Netlify and Cloudflare Workers apps were not affected.
+3. Today: block x-middleware-subrequest at the edge (Cloudflare's managed rule is opt-in), then upgrade to 16.5.2 or 15.5.31.
+4. Then check access next to the data, and look back through logs for protected routes served without a session. Full brief: <canonical URL>
+
+**Validation.** `validate:blog --allow-short-brief` passed: 1,839 prose words (over the 1,300 brief target, because the original post was already 1,373), 4 internal links, metaTitle 55, description 152.
