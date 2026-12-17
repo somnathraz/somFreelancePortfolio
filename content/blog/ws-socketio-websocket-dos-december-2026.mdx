@@ -1,0 +1,93 @@
+---
+title: "ws and Socket.IO DoS Fixes: Patch Your WebSocket Servers This Week"
+metaTitle: "ws and Socket.IO DoS: Patch WebSocket Servers"
+description: "High-severity advisories in ws and Engine.IO let one client exhaust a Node.js server's memory. See who is exposed, which versions fix it and how to check."
+primaryKeyword: "ws vulnerability"
+date: "2026-12-05"
+updated: "2026-12-17"
+author: "Somanath Khadanga"
+readTime: "6 min read"
+category: "Security"
+tags:
+  - ws
+  - Socket.IO
+  - WebSockets
+  - Node.js
+  - SaaS security
+shareImage: "/images/blog/ws-socketio-websocket-dos-december-2026.png"
+relatedService: "/services/production-readiness-upgrade"
+---
+
+![A realtime server rack fed by a stream of small message packets, one connection flooding it, next to a shield and a checklist](/images/blog/ws-socketio-websocket-dos-december-2026.png)
+
+If your SaaS has live features (chat, notifications, collaborative editing, dashboards that update without a refresh), there is a good chance a Node.js process somewhere is holding open WebSocket connections. Between December 1 and December 4, 2026, GitHub published high-severity advisories for the two packages most of those processes depend on: `ws`, the WebSocket implementation with [about 432 million downloads](https://www.npmjs.com/package/ws) in the week of November 27 to December 3, and `engine.io`, the transport layer under Socket.IO, with about 25.5 million.
+
+Both are denial-of-service bugs. Neither leaks data or runs code. But both can be triggered by one unauthenticated client, and the result is a server process that runs out of memory and dies, taking every connected user with it. The fixes are patch or minor releases that published weeks before the advisories, so for most teams this is a lockfile refresh plus a check of what sits in front of the server.
+
+## December 10 Update: Upgrade to ws 8.23.2
+
+On December 9, `ws` shipped [8.23.2](https://github.com/websockets/ws/releases/tag/8.23.2) with fixes for two more high-severity denial-of-service bugs (both CVSS 7.5). The versions first listed in this post are no longer enough. The new minimums are **8.23.2, 7.5.15, 6.2.8 and 5.2.9**.
+
+- **[GHSA-rx28-c24h-x234](https://github.com/websockets/ws/security/advisories/GHSA-rx28-c24h-x234):** a peer sends an unfinished message in tiny fragments, and each one keeps a much larger buffer in memory. The advisory's workaround is a lower `maxFragments` limit. Don't set it to `0`, which removes the limit.
+- **[GHSA-w7p6-25gg-jppr](https://github.com/websockets/ws/security/advisories/GHSA-w7p6-25gg-jppr):** precisely timed frames trigger an uncaught `TypeError` that crashes the process. Turning off `permessage-deflate` prevents it only on versions before 8.17.0, so on recent 8.x releases the upgrade is the fix.
+
+Neither had a CVE ID when this update was written.
+
+## What Happened
+
+| Advisory | Package | What goes wrong | Affected | Fixed in |
+| --- | --- | --- | --- | --- |
+| [CVE-2026-140009 (GHSA-37g9-w4hg-h9qr)](https://github.com/advisories/GHSA-37g9-w4hg-h9qr) | `ws` | A peer floods Ping frames while refusing to read, so the other side queues automatic Pong replies until it runs out of memory | Every line: below 5.2.8, 6.x below 6.2.7, 7.x below 7.5.14, 8.x below 8.23.0 | 8.23.0, 7.5.14, 6.2.7, 5.2.8 |
+| [CVE-2026-144306 (GHSA-c8pq-854x-25q2)](https://github.com/advisories/GHSA-c8pq-854x-25q2) | `engine.io` | A long-polling POST body split into many tiny chunks makes the server buffer each one, exhausting memory | Below 6.6.13 | 6.6.13 |
+
+Both are rated high, CVSS 3.1 7.5: network reachable, no privileges, no user interaction, availability impact only.
+
+The fixed versions shipped well before disclosure: the `ws` releases on November 12 and `engine.io` 6.6.13 on November 23. `ws` 8.23.0 also adds a `maxPendingAutoPongs` option, per its [release notes](https://github.com/websockets/ws/releases/tag/8.23.0). The current `ws` release is 8.23.2 (December 9).
+
+On the Socket.IO side, [engine.io 6.6.13](https://github.com/socketio/socket.io/releases/tag/engine.io@6.6.13) does two things: it bounds polling-request chunk buffering and adds a timeout for polling request bodies, and it moves its own `ws` dependency to `^8.23.0`, so one upgrade covers both advisories in the table for Socket.IO users. That range also accepts 8.23.2, but an existing lockfile may hold an older copy, so check the resolved version. The legacy `engine.io` 3.6.3 (December 3, used by Socket.IO 2.x) lists the same chunk-buffering fix in its release notes, but the advisory's affected range is simply "below 6.6.13". **Not confirmed:** whether GitHub will amend the range, so scanners may keep flagging 3.6.3.
+
+**Not reported:** neither advisory mentions exploitation in the wild.
+
+## Who Is Affected
+
+**ws:** any Node.js process that accepts WebSocket connections from clients you don't control, through `ws` directly or through a library built on it. The advisory describes the attack between two peers, so a Node.js client that connects to an untrusted server is in scope too. Most realtime libraries in the Node ecosystem pull `ws` in transitively, so check the tree rather than your `package.json`.
+
+**engine.io:** Socket.IO servers that leave the HTTP long-polling transport enabled, which is the default. The advisory says it mainly affects direct connections without a reverse proxy, because proxies such as Nginx, HAProxy and Apache join the chunks before forwarding them. Which managed load balancers and hosting platforms behave the same way is **not covered by the advisory**, so treat "we're behind a load balancer" as something to verify, not an exemption.
+
+**Probably not affected:** apps whose realtime features run entirely on a hosted service and that start no WebSocket server of their own. Your build tools and dev servers may still pull in `ws`, which is worth patching but is not where the exposure is.
+
+## What to Do Today
+
+1. **Find every copy.** Run `npm ls ws engine.io --all` (or `pnpm why ws` and `pnpm why engine.io`, `yarn why ...`) in each service that holds connections.
+2. **Refresh within your current major.** Socket.IO 4.8.4 asks for `engine.io ~6.6.0`, so a lockfile refresh can pull in 6.6.13 and, through it, `ws` 8.23.2. For direct `ws` users on 8.x, `npm update ws` usually does it. On 7.x, 6.x or 5.x, take the backport for your line.
+3. **Override only stuck copies, inside their major.** If a dependency pins an old exact version, add an `overrides` entry (`pnpm.overrides`, Yarn `resolutions`) scoped to that major, for example `"ws": "^8.23.2"` when every copy is 8.x. Don't force a 7.x dependent onto 8.x.
+4. **Deploy and restart.** A long-running realtime process keeps the old code in memory until it restarts.
+5. **If you can't deploy today, mitigate.** The `ws` advisory suggests rate limiting combined with heartbeats, or setting `autoPong: false` where the option exists. The Engine.IO advisory suggests a reverse proxy, a body-size limit at the proxy, per-IP rate limits, or `transports: ["websocket"]` if your clients don't need long-polling. Check your client config before disabling polling: clients behind restrictive networks may depend on it.
+6. **Set a memory limit and an alert.** A process that hits its limit and restarts is better than one that takes the host down. If you don't alert on memory and restarts for realtime services yet, add it now.
+
+## How to Verify You Are Safe
+
+- `npm ls ws engine.io --all` shows `ws` at 8.23.2+, 7.5.15+, 6.2.8+ or 5.2.9+, and `engine.io` at 6.6.13+.
+- `npm audit` no longer reports GHSA-37g9-w4hg-h9qr or GHSA-c8pq-854x-25q2. The two December 9 advisories may not be in the audit database yet, so check the version number as well. If it still flags `engine.io` 3.6.3, see the note above.
+- The running process loaded the new version: check the deployed lockfile or build artifact, not just the repository.
+- Ask whoever runs your proxy or load balancer whether it buffers request bodies before forwarding them, and write the answer down in the runbook.
+
+## Also This Week: websocket-driver
+
+If you use Faye or another stack built on `websocket-driver` (about 43 million weekly downloads), GitHub also published two high-severity advisories on December 4: a crash when message data arrives in the same TCP chunk as the handshake headers ([CVE-2026-144303](https://github.com/advisories/GHSA-mxfr-rg9v-vp3c)) and memory exhaustion after a Close frame (CVE-2026-144302). Both are fixed in 0.8.3.
+
+## What to Watch Next
+
+- An updated affected range for the Engine.IO advisory that accounts for 3.6.3.
+- A Socket.IO release that raises its minimum `engine.io`, so fresh installs can't resolve an old copy.
+- The [Node.js security release](https://nodejs.org/en/blog/vulnerability/december-2026-security-releases) published on December 9 (22.24.0, 24.24.0 and 26.15.0): realtime services need that runtime upgrade and a restart anyway, so do both together.
+
+## Related Reading
+
+- [Vercel WebSockets Are GA: A Realtime SaaS Architecture Guide](/blog/vercel-websockets-realtime-saas)
+- [Node.js's November 11 Security Release: Check HTTP/2, TLS and Your Version Today](/blog/nodejs-november-2026-security-release-http2-tls)
+- [Minimum Viable Observability: What Your SaaS Needs Before It Scales](/blog/minimum-viable-observability-saas)
+
+## Next Step
+
+For a single Socket.IO service behind Nginx, steps 1 to 4 are the job. If you run several realtime services, sit behind a managed load balancer you haven't checked, or have no memory alerts on long-lived connections, the work includes reviewing that edge and the alerting. The [production readiness upgrade](/services/production-readiness-upgrade) service covers that review. Bring the `npm ls ws engine.io --all` output and a sketch of what sits between your users and the realtime servers.
