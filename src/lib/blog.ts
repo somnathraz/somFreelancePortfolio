@@ -44,12 +44,19 @@ export function getPostSlugs() {
     return fs.readdirSync(contentDirectory).filter((name) => name.endsWith('.mdx'));
 }
 
-export function getPostBySlug(slug: string): Post {
-    const requestedSlug = slug.replace(/\.mdx$/, '');
-    const matchingSlug = getPostSlugs().find(
-        (postSlug) => postSlug.replace(/\.mdx$/, '').toLowerCase() === requestedSlug.toLowerCase(),
+/** The post's real slug, matched case-insensitively, or null when no such post exists. */
+export function findPostSlug(slug: string): string | null {
+    const requestedSlug = slug.replace(/\.mdx$/, '').toLowerCase();
+    const match = getPostSlugs().find(
+        (postSlug) => postSlug.replace(/\.mdx$/, '').toLowerCase() === requestedSlug,
     );
-    const realSlug = (matchingSlug ?? `${requestedSlug}.mdx`).replace(/\.mdx$/, '');
+    return match ? match.replace(/\.mdx$/, '') : null;
+}
+
+/** Throws when the post does not exist; check `findPostSlug` first for slugs that come from a URL. */
+export function getPostBySlug(slug: string): Post {
+    const realSlug = findPostSlug(slug);
+    if (!realSlug) throw new Error(`Blog post not found: ${slug}`);
     const fullPath = path.join(contentDirectory, `${realSlug}.mdx`);
     const fileContents = fs.readFileSync(fullPath, 'utf8');
     const { data, content } = matter(fileContents);
