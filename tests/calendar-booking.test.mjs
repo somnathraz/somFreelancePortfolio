@@ -162,6 +162,19 @@ test('rejects anything other than one plain email address', async () => {
     ]) await assertRejected({ ...valid, email }, email);
 });
 
+test('rejects addresses that nodemailer 8 parses into other recipients or parses slowly', async () => {
+    for (const email of [
+        'a@x.com, b@y.com',
+        ['a@x.com', 'b@y.com'],
+        { name: 'n', address: 'a@x.com' },
+        'ok@x.com (a (b) evil@y.com)',
+        'g:"a; evil@y.com" <ok@x.com>;',
+        '<"a>b@evil.com"@x.com>',
+        'a@x.com\r\nBcc: evil@y.com',
+        `a${' '.repeat(40000)}b`,
+    ]) await assertRejected({ ...valid, email }, JSON.stringify(email).slice(0, 60));
+});
+
 test('rejects unknown time zones', async () => {
     for (const timezone of ['Mars/Olympus', 'not a zone', '<b>', 'A'.repeat(500)]) {
         await assertRejected({ ...valid, timezone }, timezone);
