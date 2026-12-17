@@ -5,6 +5,7 @@ const transporter = nodemailer.createTransport({
     host: `email-smtp.${process.env.AWS_SES_REGION || 'ap-south-1'}.amazonaws.com`,
     port: 587,
     secure: false, // STARTTLS on port 587
+    requireTLS: true, // never fall back to plaintext if STARTTLS is not offered
     auth: {
         user: process.env.SES_SMTP_USER,
         pass: process.env.SES_SMTP_PASS,
@@ -47,6 +48,11 @@ export async function sendBookingConfirmation(params: BookingEmailParams) {
         projectDetails,
     } = params;
 
+    const nameHtml = escapeHtml(clientName);
+    const phoneHtml = clientPhone ? escapeHtml(clientPhone) : '';
+    const projectDetailsHtml = projectDetails ? escapeHtml(projectDetails) : '';
+    const meetLinkHtml = meetLink ? escapeHtml(meetLink) : '';
+
     const formattedStart = formatDateTime(startTime, timezone);
     const formattedEnd = endTime.toLocaleString('en-US', {
         timeZone: timezone || 'Asia/Kolkata',
@@ -55,7 +61,7 @@ export async function sendBookingConfirmation(params: BookingEmailParams) {
         timeZoneName: 'short',
     });
 
-    const meetSection = meetLink
+    const meetSection = meetLinkHtml
         ? `
         <tr>
           <td style="padding: 0 0 28px 0;">
@@ -63,7 +69,7 @@ export async function sendBookingConfirmation(params: BookingEmailParams) {
               <tr>
                 <td style="background:#18181b; border:1px solid #27272a; border-radius:10px; padding:20px 24px;">
                   <p style="margin:0 0 8px 0; font-size:12px; text-transform:uppercase; letter-spacing:1px; color:#71717a;">Google Meet Link</p>
-                  <a href="${meetLink}" style="font-size:15px; color:#22d3ee; text-decoration:none; word-break:break-all;">${meetLink}</a>
+                  <a href="${meetLinkHtml}" style="font-size:15px; color:#22d3ee; text-decoration:none; word-break:break-all;">${meetLinkHtml}</a>
                 </td>
               </tr>
             </table>
@@ -94,7 +100,7 @@ export async function sendBookingConfirmation(params: BookingEmailParams) {
           </tr>
           <tr>
             <td style="padding:0 0 32px 0;">
-              <p style="margin:0; font-size:16px; color:#a1a1aa; line-height:1.6;">Hi ${clientName}, looking forward to talking through your project.</p>
+              <p style="margin:0; font-size:16px; color:#a1a1aa; line-height:1.6;">Hi ${nameHtml}, looking forward to talking through your project.</p>
             </td>
           </tr>
 
@@ -105,17 +111,17 @@ export async function sendBookingConfirmation(params: BookingEmailParams) {
               <p style="margin:0 0 6px 0; font-size:12px; text-transform:uppercase; letter-spacing:1px; color:#71717a;">Date &amp; Time</p>
               <p style="margin:0; font-size:16px; color:#ffffff; font-weight:500;">${formattedStart}</p>
               <p style="margin:4px 0 0 0; font-size:14px; color:#a1a1aa;">until ${formattedEnd}</p>
-              ${clientPhone ? `<p style="margin:8px 0 0 0; font-size:13px; color:#71717a;">📱 ${clientPhone}</p>` : ''}
+              ${phoneHtml ? `<p style="margin:8px 0 0 0; font-size:13px; color:#71717a;">📱 ${phoneHtml}</p>` : ''}
             </td>
           </tr>
 
           ${meetSection}
 
-          ${projectDetails ? `
+          ${projectDetailsHtml ? `
           <tr>
             <td style="padding:0 0 28px 0;">
               <p style="margin:0 0 6px 0; font-size:12px; text-transform:uppercase; letter-spacing:1px; color:#71717a;">Your Notes</p>
-              <p style="margin:0; font-size:15px; color:#a1a1aa; line-height:1.6;">${projectDetails}</p>
+              <p style="margin:0; font-size:15px; color:#a1a1aa; line-height:1.6;">${projectDetailsHtml}</p>
             </td>
           </tr>` : ''}
 
