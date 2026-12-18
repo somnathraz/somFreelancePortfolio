@@ -1046,3 +1046,25 @@ Google retires gemini-4-argon on December 15, and your calls won't fail: they'll
 4. Then check access next to the data, and look back through logs for protected routes served without a session. Full brief: <canonical URL>
 
 **Validation.** `validate:blog --allow-short-brief` passed: 1,839 prose words (over the 1,300 brief target, because the original post was already 1,373), 4 internal links, metaTitle 55, description 152.
+
+## 2026-12-18 notes
+
+**Verdict: post (in-place refresh of a live brief).** Slug: `nodejs-december-2026-security-release`. Window: Dec 16 – Dec 18 ~06:45 UTC (run at 12:24 IST). URL and original date (2026-12-10) kept, `updated` set to 2026-12-18, existing cover kept (its text, "Node.js December security release / Who needs to patch first", is still accurate).
+
+- **Node.js CVE-2026-143945, critical (Dec 17): qualifies.** Memory corruption in `JSON.parse()` (V8 14.6) on deeply nested malformed input; try/catch doesn't help. Remote unauthenticated crash. A code-execution exploit against 26.15.0 was reported and reproduced by the Node.js security team; it needed an echo endpoint, the exact binary and no reverse proxy. Affects 26.x ≤ 26.15.0 and 27 alphas ≤ alpha.0.3.0; fixed in 26.15.1 and 27.0.0-alpha.0.4.0. 22 and 24 not affected. Not in CISA KEV as of the Dec 17 20:04 UTC feed; no in-the-wild exploitation reported. The live post told 26.x users to stop at 26.15.0, so it was refreshed rather than a new post (related-post rule). New top section plus fixes to step 2, the verify list and What to Watch Next. Sources: [advisory](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability), [26.15.1 release](https://nodejs.org/en/blog/release/v26.15.1), nodejs.org/dist/index.json, Docker Hub tags (26.15.1 images 2026-12-17 23:39 UTC), CISA KEV JSON feed.
+- **GitHub reviewed npm advisories since Dec 16:** only the Vite CVE-2026-140097 republish (already briefed Dec 12). `none`.
+- **npm malware feed since Dec 16 (names only):** Baileys forks, lookalike scopes (`@tsjunk/chalk`, `@dexwilt/node-fetch`, `@winstonts/winston2`, `@bnjs/bs58`, `@logforge/pino-pretty-logger`), `tailwind-animated-css-plugin`, `postcss-animated-css-plugin`, a batch of random-name packages on Dec 17. No legitimate popular package compromised: `none`.
+- **CISA KEV Dec 17:** Barracuda ESG, a "Core" product, PingAM. Not the stack: `none`.
+- **Provider status:** one search found only Microsoft 365 sign-in incidents (Dec 17), not in the stack. GitHub, Cloudflare, Vercel, Stripe, OpenAI, Anthropic status pages not read directly this run: not confirmed as "no incidents".
+- **Watch items re-checked:** Claude Opus 4.5 retirement (Jan 22, 2027): still `watch`; postable as a brief or Wednesday guide on a quiet day. Next.js Dec 15 CVE IDs still need a one-line update in `nextjs-december-2026-security-release-16-5` (one post per run). DOMPurify, `@swc/anyformat-image-win32-ia32-msvc`, Convex: not re-checked this run, stay `watch`.
+- **Not checked:** Chrome release blog (the V8 fix is upstream; which Chrome version carries it was not confirmed), Prisma, Stripe changelog, AI API deprecation pages, GitHub changelog.
+
+**Dev.to/Hashnode update note (prepared, not posted).** Node.js 26.15.1, released December 17, fixes a critical memory corruption bug in JSON.parse() that can crash a server and, in a demonstrated exploit, run code. Here is who is affected (Node 26 only), how to upgrade and restart safely, and how to check every service.
+
+**X thread outline (prepared, not posted).**
+1. Node.js 26 users: upgrade to 26.15.1 now. CVE-2026-143945 is a critical memory corruption bug in JSON.parse(), and try/catch doesn't help.
+2. Malformed, deeply nested JSON from an unauthenticated client can crash the process. A code-execution exploit against 26.15.0 was reproduced by the Node.js security team.
+3. Node 22 and 24 are not affected. 26.x up to 26.15.0 and 27 alphas are. Docker images for 26.15.1 are out: rebuild with --pull and restart every process.
+4. A reverse proxy blocked the reported exploit but not the crash. Upgrading is the only fix. Full brief: <canonical URL>
+
+**Validation.** `validate:blog --allow-short-brief` passed: 2,043 prose words (over the 1,300 target because the live post was already 1,381 words), 4 internal links, metaTitle 54, description 149. `npm run lint` crashed out of memory, as on Dec 13 and Dec 16; this run changed no code. Build runs inside the publish guard.

@@ -1,16 +1,17 @@
 ---
-title: "Node.js's December 9 Security Release: 17 CVEs, and Who Needs to Patch First"
-metaTitle: "Node.js December 2026 Security Release: What to Patch"
-description: "Node.js 22.24.0, 24.24.0 and 26.15.0 fix 17 CVEs, four rated high. See who is exposed, what to do today, and why MongoDB driver users have a second check."
+title: "Node.js December 2026 Security Releases: A Critical JSON.parse Fix, 17 Earlier CVEs, and Who Patches First"
+metaTitle: "Node.js December 2026 Security Releases: What to Patch"
+description: "Node.js 26.15.1 fixes a critical JSON.parse bug that can run code, after the Dec 9 release fixed 17 CVEs. See who is exposed and what to patch today."
 primaryKeyword: "Node.js security release December 2026"
 date: "2026-12-10"
-updated: "2026-12-17"
+updated: "2026-12-18"
 author: "Somanath Khadanga"
-readTime: "6 min read"
+readTime: "8 min read"
 category: "Security"
 tags:
   - Node.js
   - Node.js security
+  - JSON.parse
   - TLS
   - MongoDB
   - SaaS security
@@ -19,6 +20,43 @@ relatedService: "/services/production-readiness-upgrade"
 ---
 
 ![A server rack beside a key, a certificate and a clipboard checklist](/images/blog/nodejs-december-2026-security-release.png)
+
+## December 17 Update: Critical JSON.parse Bug in Node.js 26
+
+**If you run Node.js 26, upgrade to 26.15.1 today.** On December 17 the Node.js project published a [critical advisory](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability) for CVE-2026-143945. It is a memory corruption bug in `JSON.parse()`, which Node.js gets from its bundled V8 engine. The fix shipped in [Node.js 26.15.1](https://nodejs.org/en/blog/release/v26.15.1), a regular release, and the project confirmed the full security impact only after that release was prepared. So 26.15.1 looks like a routine update in your tooling, but it is a security fix.
+
+**What goes wrong.** When `JSON.parse()` rejects certain deeply nested, malformed documents, it throws the expected `SyntaxError` but leaves memory in a corrupted state. Catching the error does not help. That means a `try/catch` around `JSON.parse()`, or a framework's JSON body parser, is still exposed. Anything that turns untrusted request bodies, webhook payloads or queue messages into objects is in scope.
+
+**Impact.** A remote, unauthenticated attacker who can send JSON to the app can crash the process. The advisory also says a working code execution exploit against an official 26.15.0 binary running a minimal HTTP app was reported and reproduced by the Node.js security team.
+
+**Conditions the reported exploit needed.** According to the advisory, it needed all three:
+
+- an endpoint that echoes the parsed JSON back in its response, so the attacker controls the response size;
+- the exact Node.js binary it was written for;
+- a direct connection to Node.js, with no HTTP reverse proxy in between. With nginx in front, it did not work.
+
+The project is clear that these describe one exploit, not a safe configuration. Apps behind nginx can still be crashed, and other ways to exploit the same bug may exist. Upgrading is the only fix it lists.
+
+**Affected versions:**
+
+| Line | Status | Fixed in |
+| --- | --- | --- |
+| Node.js 26 up to 26.15.0 | Affected | 26.15.1 |
+| Node.js 27 alpha up to 27.0.0-alpha.0.3.0 | Affected | 27.0.0-alpha.0.4.0 |
+| Node.js 24 | Not affected (older V8) | No action needed |
+| Node.js 22 | Not affected (older V8) | No action needed |
+
+**What to do today on Node.js 26:**
+
+1. Run `node --version` in every running service, not only CI. Anything on 26.x below 26.15.1 needs the upgrade.
+2. Bump `.nvmrc`, `engines`, CI and every `FROM node:26` line to 26.15.1. The official Docker images for 26.15.1 were published on Docker Hub late on December 17 (UTC). Rebuild with `docker build --pull` so an older cached base is not reused.
+3. Restart every Node.js process after upgrading, as the advisory says, including long-running workers and containers built from older images.
+4. 26.15.1 is a full release with many non-security commits, not a one-line patch. Run your test suite, then roll out to one instance before the rest.
+5. If you cannot upgrade within hours, these reduce risk but do not fix it: keep a reverse proxy in front of every public Node.js 26 service, cap request body sizes, and avoid endpoints that echo raw parsed JSON back to the caller. This is our suggestion based on the conditions above, not advice from the advisory.
+
+**Not reported:** the advisory does not describe exploitation in the wild, and CVE-2026-143945 was not in CISA's exploited list as of December 18. If you are on Node.js 22 or 24, nothing in this update applies; the December 9 release below still does.
+
+## The December 9 Release
 
 On December 9, 2026, the Node.js project released 22.24.0, 24.24.0 and 26.15.0. The [official advisory](https://nodejs.org/en/blog/vulnerability/december-2026-security-releases) lists 17 CVEs: four high, twelve medium and one low. If you patched in November, you need to patch again, because several of these fixes complete earlier ones that turned out to be incomplete.
 
@@ -63,7 +101,7 @@ The releases also update the bundled OpenSSL, undici, llhttp and zstd. The exact
 ## What to Do Today
 
 1. **List your runtime versions.** Run `node -v` in each running service. Then check `.nvmrc`, `engines`, CI config and every `FROM node:` line.
-2. **Move to 22.24.0, 24.24.0 or 26.15.0**, staying on your current major. These are minor releases, so run your test suite rather than treating them as a one-line patch.
+2. **Move to 22.24.0, 24.24.0 or 26.15.1**, staying on your current major. On Node.js 26, skip 26.15.0 and go straight to 26.15.1 (see the December 17 update above). These are minor releases, so run your test suite rather than treating them as a one-line patch.
 3. **Rebuild your images.** The official `node` images for all three versions were on Docker Hub by December 9. Use `docker build --pull` so an old cached base is not reused.
 4. **Roll out to one instance first**, then the rest. Watch error rates on anything that uses mTLS or outbound proxies, where behavior has been tightened.
 5. **If you can't patch key parsing today**, pause the endpoint that accepts keys, or reject PEM input containing `Proc-Type` or `DEK-Info` headers before it reaches `crypto`. This is our suggestion based on how the bug is described. The advisory lists no workaround.
@@ -86,7 +124,7 @@ Two details matter when you upgrade:
 
 ## How to Verify You Are Safe
 
-- `node -v` inside every running container shows 22.24.0, 24.24.0, 26.15.0 or newer. Check production, not only CI.
+- `node -v` inside every running container shows 22.24.0, 24.24.0, 26.15.1 or newer. On Node.js 26, 26.15.0 is not enough. Check production, not only CI.
 - `node -p process.versions.openssl` returns 3.5.10 or newer on the official builds. Distribution packages may link a different OpenSSL.
 - If you use client certificates, test that a certificate from an untrusted CA is refused, including after renegotiation on TLS 1.2.
 - `npm ls mongodb` shows 7.8.0 or later everywhere (7.9.0 with OIDC), or you have confirmed that the service uses neither `mongodb+srv://` nor `timeoutMS`.
@@ -94,7 +132,8 @@ Two details matter when you upgrade:
 
 ## What to Watch Next
 
-- **More follow-up fixes.** Several December CVEs complete earlier patches, so expect to repeat this process.
+- **More follow-up fixes.** Several December CVEs complete earlier patches, and the JSON.parse fix arrived outside the normal schedule eight days later, so expect to repeat this process.
+- **Other V8-based runtimes.** The bug sits in V8 14.6 and was fixed upstream first. If you run another runtime or tool that bundles a recent V8, check its own release notes. We have not confirmed which ones are affected.
 - **The Next.js security release** that followed on December 15. If you run Next.js, [upgrade to 16.5.2 or 15.5.31](/blog/nextjs-december-2026-security-release-16-5) in the same deploy window.
 - **`ws` 8.23.2 or later.** That version, also released on December 9, fixes [two high-severity denial-of-service bugs](https://github.com/websockets/ws/releases/tag/8.23.2). If you run WebSocket servers, include it in the same restart.
 
