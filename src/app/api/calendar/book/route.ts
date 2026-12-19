@@ -1,26 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createCalendarEvent, getBusyTimes, getGoogleApiErrorMessage } from '@/lib/google-calendar';
 import { sendBookingConfirmation } from '@/lib/email';
+import { MEETING_DURATION, parseBookingRequest } from '@/lib/booking';
 import { addMinutes } from 'date-fns';
-
-const MEETING_DURATION = 20; // minutes
 
 export async function POST(request: NextRequest) {
     try {
-        const body = await request.json();
-        const { name, email, phone, projectDetails, startTime, timezone } = body;
-
-        if (!name || !email || !startTime) {
-            return NextResponse.json(
-                { error: 'Name, email, and start time are required' },
-                { status: 400 }
-            );
+        const body: unknown = await request.json().catch(() => null);
+        const parsed = parseBookingRequest(body, new Date());
+        if (!parsed.ok) {
+            return NextResponse.json({ error: parsed.error }, { status: 400 });
         }
 
-        const start = new Date(startTime);
-        if (Number.isNaN(start.getTime())) {
-            return NextResponse.json({ error: 'Invalid start time' }, { status: 400 });
-        }
+        const { name, email, phone, projectDetails, timezone, start } = parsed.booking;
         const end = addMinutes(start, MEETING_DURATION);
 
         // Double-check availability before booking

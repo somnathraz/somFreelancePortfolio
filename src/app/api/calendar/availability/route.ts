@@ -1,16 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getBusyTimes } from '@/lib/google-calendar';
+import {
+    BUFFER_TIME,
+    MAX_BOOKING_DAYS,
+    MEETING_DURATION,
+    WORK_END_HOUR,
+    WORK_START_HOUR,
+    YOUR_TIMEZONE,
+} from '@/lib/booking';
 import { addDays, startOfDay, endOfDay, addMinutes, format, setHours, setMinutes, isSameDay, isWeekend } from 'date-fns';
 import { toZonedTime, fromZonedTime } from 'date-fns-tz';
 
 // Configuration
-const MEETING_DURATION = 20; // minutes
-const BUFFER_TIME = 30; // minutes between meetings
-const WORK_START_HOUR = 9; // 9 AM
-const WORK_END_HOUR = 21; // 9 PM
-const YOUR_TIMEZONE = 'Asia/Kolkata';
 const DAYS_TO_SHOW = 7;
-const MAX_BOOKING_DAYS = 14;
 
 interface TimeSlot {
     start: string;
