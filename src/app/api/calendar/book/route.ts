@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createCalendarEvent, getBusyTimes, getGoogleApiErrorMessage } from '@/lib/google-calendar';
 import { sendBookingConfirmation } from '@/lib/email';
-import { MEETING_DURATION, parseBookingRequest } from '@/lib/booking';
+import { MEETING_DURATION, YOUR_TIMEZONE, parseBookingRequest } from '@/lib/booking';
+import { saveLead, setLeadStatus } from '@/lib/leads';
 import { addMinutes } from 'date-fns';
+import { formatInTimeZone } from 'date-fns-tz';
 
 export async function POST(request: NextRequest) {
+    let leadId: string | null = null;
+    let booked = false;
     try {
         const body: unknown = await request.json().catch(() => null);
         const parsed = parseBookingRequest(body, new Date());
@@ -14,6 +18,20 @@ export async function POST(request: NextRequest) {
 
         const { name, email, phone, projectDetails, timezone, start } = parsed.booking;
         const end = addMinutes(start, MEETING_DURATION);
+
+        const callTime = `${formatInTimeZone(start, YOUR_TIMEZONE, 'd MMM yyyy, h:mm a')} IST`;
+        leadId = await saveLead({
+            type: 'booking',
+            name,
+            contact: email,
+            summary: callTime,
+            details: {
+                'Call time': callTime,
+                Phone: phone,
+                'Client timezone': timezone,
+                'Project details': projectDetails,
+            },
+        });
 
         // Double-check availability before booking
         const busySlots = await getBusyTimes(start, end);
@@ -25,6 +43,7 @@ export async function POST(request: NextRequest) {
         });
 
         if (!isStillAvailable) {
+            await setLeadStatus(leadId, 'slot_taken');
             return NextResponse.json(
                 { error: 'This time slot is no longer available. Please select another time.' },
                 { status: 409 }
@@ -55,6 +74,9 @@ ${process.env.NEXT_PUBLIC_MEETING_URL ? `🔗 Meeting Link: ${process.env.NEXT_P
             email
         );
 
+        booked = true;
+        await setLeadStatus(leadId, 'booked');
+
         const meetingUrl = event.hangoutLink || process.env.NEXT_PUBLIC_MEETING_URL;
 
         try {
@@ -84,6 +106,7 @@ ${process.env.NEXT_PUBLIC_MEETING_URL ? `🔗 Meeting Link: ${process.env.NEXT_P
             },
         });
     } catch (error) {
+        if (!booked) await setLeadStatus(leadId, 'booking_failed');
         const detail = getGoogleApiErrorMessage(error);
         console.error('Error creating booking:', detail, error);
         return NextResponse.json(
