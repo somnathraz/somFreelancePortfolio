@@ -1068,3 +1068,31 @@ Google retires gemini-4-argon on December 15, and your calls won't fail: they'll
 4. A reverse proxy blocked the reported exploit but not the crash. Upgrading is the only fix. Full brief: <canonical URL>
 
 **Validation.** `validate:blog --allow-short-brief` passed: 2,043 prose words (over the 1,300 target because the live post was already 1,381 words), 4 internal links, metaTitle 54, description 149. `npm run lint` crashed out of memory, as on Dec 13 and Dec 16; this run changed no code. Build runs inside the publish guard.
+
+## 2026-12-19 notes
+
+**Verdict: post (new brief).** Slug: `pgbouncer-1-26-2-security-release`. Window: Dec 17 – Dec 19 ~08:00 UTC (run at 13:34 IST).
+
+- **PgBouncer 1.26.2 (Dec 15; CVE records Dec 16): qualifies, lead item.** Missed by the Dec 16-18 runs. Ten CVEs, four critical: CVE-2026-145678 (9.1, password `md5` accepted), -145679 (9.8, wrong HBA rule), -145680 (9.8, empty SCRAM password), -145683 (9.9, cross-user SQL in transaction/statement pooling). Debian stable packages still vulnerable and Ubuntu "needs triage" on Dec 19; the PostgreSQL apt repository has 1.26.2. Not in KEV; no exploitation report found. Sources: [changelog](https://www.pgbouncer.org/changelog.html), [CVE record](https://www.cve.org/CVERecord?id=CVE-2026-145678) (scores read through the CVE API), [Debian tracker](https://security-tracker.debian.org/tracker/source-package/pgbouncer), [Ubuntu](https://ubuntu.com/security/CVE-2026-145678).
+- **Redis build-system breach and signing-key replacement (Dec 14-17): qualifies, folded in as the second section.** Old packages.redis.io key revoked; new APT and RPM keys. Redis completed its release review on Dec 17 at 23:26 UTC: no software modified. Lower impact than PgBouncer because only packages.redis.io users must act. Fingerprints checked against the downloaded keys, and the bookworm InRelease file verified with the new APT key. Sources: [Redis notice](https://redis.io/blog/security-incident-redis-development-systems-122026/), [APT docs](https://redis.io/docs/latest/operate/oss_and_stack/install/install-stack/apt/), [RPM docs](https://redis.io/docs/latest/operate/oss_and_stack/install/install-stack/rpm/).
+- **HashiCorp CI breach and HCP Terraform suspension (Dec 5-15):** missed by earlier runs. Service restored Dec 15; on Dec 17 HashiCorp reported no evidence of customer data access through a platform compromise. Outside the listed stack: `none`. HCP Terraform users must re-enable auto-apply themselves, and extended audit-log retention ends Dec 28. Source: [HCSEC-2026-64](https://discuss.hashicorp.com/t/78844).
+- **Node.js CVE-2026-143945:** now in GitHub's advisory database, and Cloudflare added two blocking WAF rules to its Managed Ruleset on Dec 18 ([changelog](https://developers.cloudflare.com/changelog/post/2026-12-18-emergency-waf-release/)). The live post doesn't mention the rules; a one-line update is worth making. Not in KEV.
+- **Vercel Cron Jobs become Schedules:** automatic migration after June 30, 2027, no action required. `none`. [Changelog](https://vercel.com/changelog/vercel-cron-jobs-will-migrate-to-schedules).
+- **Releases:** Next.js 16.5.3 (backported fixes, no security notes), Better Auth 1.7.31 (fixes captcha checks being skipped in some `baseURL` setups and API-key sessions outliving the key; no advisory seen), TypeScript 7.1.2, pnpm 12.30.1, stripe-node 23.4.0. Better Auth is `watch`: postable if an advisory is published. Others `none`.
+- **GitHub reviewed advisories since Dec 17:** Node.js (above), TerriaJS, Vaadin, plumber, baserCMS and others. Not core stack: `none`.
+- **npm malware feed since Dec 18 (names only):** Baileys forks, `raster-*`, lookalike names. No popular package seen: `none`.
+- **CISA KEV Dec 17-18:** Acronis, Mitel, Barracuda, Drupal core, PingAM. Not the stack: `none`.
+- **Provider status since Dec 17:** Claude major (elevated errors on two models, Dec 18, resolved). Supabase major (dashboard access and EU project operations, Dec 17, resolved). OpenAI and Cloudflare minor. Two GitHub incidents with impact "none". Vercel and npm returned no rows, which was not confirmed as "no incidents". `none`.
+- **Cloudflare Cache Reserve price rise (from Jan 1 / Mar 15, 2027):** small, no action. `none`.
+- **Watch items:** Claude Opus 4.5 retirement (Jan 22, 2027) is still `watch`, postable on a quiet day or as a Wednesday guide. Next.js Dec 15 CVE IDs still need a one-line update in `nextjs-december-2026-security-release-16-5`. DOMPurify, `@swc/anyformat-image-win32-ia32-msvc` and Convex were not re-checked beyond KEV.
+- **Not checked:** Chrome release contents, Stripe changelog, and the OpenAI, Anthropic, Gemini and Bedrock deprecation pages directly (one search found nothing on them). The React and Prisma release queries failed.
+
+**Dev.to/Hashnode intro (prepared, not posted).** PgBouncer 1.26.2 fixes ten vulnerabilities, including one that accepts the literal password "md5" for some Postgres roles and one that lets a valid user run SQL as another. Here is who should upgrade first, why a plain apt upgrade may not be enough yet, and what to do about this week's Redis signing key change.
+
+**X thread outline (prepared, not posted).**
+1. PgBouncer 1.26.2 fixes ten CVEs, four rated critical. If you run your own pooler in front of Postgres, upgrade today.
+2. The odd one: with auth_query, a role whose password has expired could be logged into with the password "md5". Expiry dates were not the off switch they looked like.
+3. Check your package source. On Dec 19 Debian stable was still listed as vulnerable; the PostgreSQL apt repository had the fix. Then restart and confirm with SHOW VERSION.
+4. Also: Redis replaced its packages.redis.io signing key. NO_PUBKEY 1DAFBC586C45B649 means install the new key, not turn off checks. Full brief: <canonical URL>
+
+**Validation.** `validate:blog --allow-short-brief` passed: 1,166 prose words, 3 internal links, metaTitle 51, description 157. One cover image call. Published from a clean worktree on origin/main, because the main checkout was behind and had unrelated local edits. The production build runs inside the publish guard.

@@ -1,0 +1,113 @@
+---
+title: "PgBouncer 1.26.2 Fixes Ten CVEs, Including Logins With the Password \"md5\""
+metaTitle: "PgBouncer 1.26.2 Security Release: What to Do Today"
+description: "PgBouncer 1.26.2 fixes ten CVEs, four rated critical, including login bypasses. Who is exposed, how to upgrade and verify, plus the Redis signing key change."
+primaryKeyword: "PgBouncer 1.26.2"
+date: "2026-12-19"
+updated: "2026-12-19"
+author: "Somanath Khadanga"
+readTime: "6 min read"
+category: "Security"
+tags:
+  - PgBouncer
+  - PostgreSQL
+  - Redis
+  - security release
+  - SaaS security
+shareImage: "/images/blog/pgbouncer-1-26-2-security-release.png"
+relatedService: "/services/production-readiness-upgrade"
+---
+
+![Three database cylinders connected by pipes to a padlocked gate, with application windows on one side and a shield beside the gate](/images/blog/pgbouncer-1-26-2-security-release.png)
+
+PgBouncer sits between your application and Postgres, and it checks passwords on the database's behalf. If that check is wrong, a correctly configured Postgres behind it doesn't help much.
+
+PgBouncer 1.26.2, released on December 15, 2026, fixes ten vulnerabilities. Three let someone log in without a valid password under specific configurations. A fourth lets one valid user run SQL as another. If you run PgBouncer yourself, upgrade today.
+
+There is also a second, smaller job this week: if you install Redis from `packages.redis.io`, its signing key was revoked and you need to replace it. That is covered further down.
+
+## What Happened
+
+The [PgBouncer changelog](https://www.pgbouncer.org/changelog.html) lists CVE-2026-145678 to CVE-2026-145687. The CVE records rate four as critical:
+
+| CVE | CVSS | What goes wrong | When it applies |
+| --- | --- | --- | --- |
+| [CVE-2026-145678](https://www.cve.org/CVERecord?id=CVE-2026-145678) | 9.1 | A role with no usable password accepts the literal password `md5` | `auth_query` in use, versions 1.6.0 to 1.26.1 |
+| CVE-2026-145679 | 9.8 | Replication connections are checked against the wrong HBA rule | `auth_type = hba` with `ldap` rules, versions 1.25.0 to 1.26.1 |
+| CVE-2026-145680 | 9.8 | An empty password is accepted for users whose stored password is empty | `auth_type = scram-sha-256`, all versions before 1.26.2 |
+| CVE-2026-145683 | 9.9 | Part of one client's data can reach another user's server connection | Transaction or statement pooling, all versions before 1.26.2 |
+
+The other six include a privilege problem with `auth_query` under plain, trust, cert and peer authentication (CVE-2026-145682, CVSS 8.8), and several crash or hang bugs. Some of those can be triggered before login.
+
+**Exploitation:** we found no report of attacks in the wild, and none of these CVEs was in CISA's exploited list as of its December 18 update. The details are public, though, and the first bug needs only a role name and a known string.
+
+## Who Is Affected
+
+Anyone running PgBouncer older than 1.26.2 should upgrade. These setups should go first:
+
+1. **PgBouncer is reachable from outside your private network.** The login bypasses work remotely.
+2. **You use `auth_query`.** With the default query, the risk is any role whose password has expired (`VALID UNTIL` in the past). With any query, it is also any role that has no password. Setting an expiry date to switch off a contractor's role is exactly the pattern that backfires here.
+3. **You use `scram-sha-256` with `auth_file`.** Look for users listed without a password, or users removed from the file and then reloaded.
+4. **You use transaction pooling for several users or databases.** This is common in SaaS. An attacker needs one valid login, so a leaked low-privilege credential becomes more serious. The default session pooling mode isn't affected by this one.
+
+**Managed Postgres:** if your provider runs the pooler, you can't patch it. We have not confirmed the status of any provider, so check its security page or ask support whether the pooler is PgBouncer and which version it runs.
+
+## What to Do Today
+
+1. **Find every PgBouncer.** Check virtual machines, sidecar containers, Helm charts and staging. On each one, connect to the admin console and run `SHOW VERSION;`.
+2. **Check that your package source has the fix.** On December 19, the PostgreSQL project's own apt repository had 1.26.2 for Debian 12 and 13 and Ubuntu 22.04 and 24.04. Debian's stable packages were [still listed as vulnerable](https://security-tracker.debian.org/tracker/source-package/pgbouncer), and [Ubuntu's status](https://ubuntu.com/security/CVE-2026-145678) was "needs triage". A plain `apt upgrade` from those may not fix anything yet.
+3. **Read the 1.26.0 notes if you're on 1.25 or older.** That release removed the old online restart (`-R`) and started tracking `search_path` by default on PostgreSQL 18 and later. Test in staging if you rely on either.
+4. **Upgrade and restart.** Installing a new package doesn't replace a running process. PgBouncer's [usage docs](https://www.pgbouncer.org/usage.html) describe rolling restarts with `so_reuseport` for teams that can't drop connections.
+5. **Find the risky roles.** Run this on Postgres as a superuser:
+
+```sql
+SELECT rolname,
+       rolvaliduntil,
+       rolpassword IS NULL AS no_password
+FROM pg_authid
+WHERE rolcanlogin
+  AND (rolpassword IS NULL OR rolvaliduntil < now());
+```
+
+Remove login from roles nobody uses with `ALTER ROLE name NOLOGIN;`. The default `auth_query` only returns roles that can log in, so this is a stronger off switch than an expiry date. Check that nothing depends on a role first.
+
+6. **If you can't upgrade today, limit who can connect.** Allow the PgBouncer port only from your application hosts. This is our advice, not a fix from the project, and it doesn't protect you from a compromised app server.
+
+## How to Verify You're Safe
+
+- `SHOW VERSION;` returns 1.26.2 on every running instance, not just in the image tag or package list.
+- The role query above returns only roles you can explain.
+- The PgBouncer port refuses connections from outside your network.
+- In a staging copy, a role with an expired password is refused.
+- Logs from before the upgrade show no logins by expired, passwordless or unfamiliar roles. If you find one, treat it as an incident: preserve the logs, then rotate the credentials that role could reach.
+
+## Also This Week: Replace the Redis Signing Key
+
+On December 14, an attacker used stolen GitHub tokens to run malicious workflows in Redis's build systems. Redis then replaced the key that signs its Linux packages. Its install docs describe the old key as compromised and revoked.
+
+The reassuring part is newer than much of the coverage. On December 17, [Redis said its release review was complete](https://redis.io/blog/security-incident-redis-development-systems-122026/) and that no software had been modified. You don't need to roll back, pin or reinstall. Redis also reported that backup data from 26 entry-level databases was taken, and said it had contacted those owners.
+
+You have work to do only if you install from `packages.redis.io`:
+
+- **Debian and Ubuntu:** remove the old key, then follow the [APT instructions](https://redis.io/docs/latest/operate/oss_and_stack/install/install-stack/apt/). The new key's fingerprint is `7D18B3118601AE8E7164060C1DAFBC586C45B649`.
+- **Rocky Linux and AlmaLinux:** follow the [RPM instructions](https://redis.io/docs/latest/operate/oss_and_stack/install/install-stack/rpm/). The fingerprint is `5DAA5A7FCE7450B903D32E3729433865E9392AB4`.
+- **Dockerfiles and CI scripts:** for APT, replace `https://packages.redis.io/gpg` with `https://packages.redis.io/keys/deb`.
+
+If a build fails with `NO_PUBKEY 1DAFBC586C45B649`, this is why. Install the new key. Don't work around it by turning signature checks off.
+
+## What to Watch Next
+
+- Fixed PgBouncer packages for Debian stable and Ubuntu.
+- Statements from managed Postgres providers about their poolers.
+- Any report of exploitation, which would turn "today" into "now, and check your logs first".
+- New Redis releases, which are paused while its build systems are restored.
+
+## Related Reading
+
+- [PostgreSQL's November 12 security release: what to patch and check](/blog/postgresql-november-2026-security-release)
+- [PostgreSQL 19: a SaaS upgrade guide](/blog/postgresql-19-saas-upgrade-rehearsal)
+- [PolinRider is rewriting GitHub commits to plant malware](/blog/polinrider-github-repo-poisoning-check)
+
+## Next Step
+
+If nobody on your team can say which poolers you run, who can reach them and which roles can log in, start there. The [production readiness upgrade](/services/production-readiness-upgrade) service covers that kind of review. Bring your PgBouncer config with the secrets removed, the output of `SHOW VERSION;` and the role list from the query above.
