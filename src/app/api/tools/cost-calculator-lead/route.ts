@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sendCalculatorLeadNotification } from "@/lib/email";
+import { saveLead, setLeadStatus } from "@/lib/leads";
 import {
   calculateMvpCost,
   formatUsd,
@@ -29,7 +30,24 @@ export async function POST(request: NextRequest) {
     const weeksRange = `${formatWeeks(result.weeks.min)}–${formatWeeks(result.weeks.max)} weeks`;
     const breakdown = result.breakdown.map((item) => item.label);
 
-    await sendCalculatorLeadNotification({ email, costRange, weeksRange, breakdown });
+    const leadId = await saveLead({
+      type: "calculator",
+      contact: email,
+      summary: `${costRange} · ${weeksRange}`,
+      details: {
+        "Estimated cost": costRange,
+        "Estimated time": weeksRange,
+        Selections: breakdown.join("\n"),
+      },
+    });
+
+    try {
+      await sendCalculatorLeadNotification({ email, costRange, weeksRange, breakdown });
+    } catch (emailError) {
+      await setLeadStatus(leadId, "email_failed");
+      throw emailError;
+    }
+    await setLeadStatus(leadId, "email_sent");
 
     return NextResponse.json({ success: true });
   } catch (error) {

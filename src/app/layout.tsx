@@ -4,6 +4,7 @@ import "./globals.css";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import { MicrosoftClarity } from "@/components/MicrosoftClarity";
 import { AnalyticsProvider } from "@/components/AnalyticsProvider";
+import { PublicOnly } from "@/components/PublicOnly";
 import { SiteHelper } from "@/components/ai-helper";
 import { siteLogoUrl } from "@/lib/site";
 import { CONTACT_EMAIL, GITHUB_URL, LINKEDIN_URL, PHONE_E164 } from "@/lib/contact";
@@ -188,11 +189,15 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
-        <GoogleAnalytics />
-        <MicrosoftClarity />
+        <PublicOnly>
+          <GoogleAnalytics />
+          <MicrosoftClarity />
+        </PublicOnly>
         <AnalyticsProvider>
           {children}
-          <SiteHelper />
+          <PublicOnly>
+            <SiteHelper />
+          </PublicOnly>
         </AnalyticsProvider>
       </body>
     </html>
