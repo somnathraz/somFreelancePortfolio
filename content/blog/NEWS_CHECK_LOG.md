@@ -1096,3 +1096,31 @@ Google retires gemini-4-argon on December 15, and your calls won't fail: they'll
 4. Also: Redis replaced its packages.redis.io signing key. NO_PUBKEY 1DAFBC586C45B649 means install the new key, not turn off checks. Full brief: <canonical URL>
 
 **Validation.** `validate:blog --allow-short-brief` passed: 1,166 prose words, 3 internal links, metaTitle 51, description 157. One cover image call. Published from a clean worktree on origin/main, because the main checkout was behind and had unrelated local edits. The production build runs inside the publish guard.
+
+## 2026-12-20 notes
+
+**Verdict: post (in-place refresh of a live brief).** Slug: `nodejs-december-2026-security-release`. Window: Dec 18 – Dec 20 ~03:15 UTC (run at 08:40 IST). URL and original date (2026-12-10) kept, `updated` set to 2026-12-20, existing cover kept.
+
+- **Node.js CVE-2026-143945, new exploit research (Dec 18): qualifies.** Hacktron reports code execution through a reverse proxy on a customer's staging server, and in lab setups of Next.js 16.5.0/16.5.1, Express, NestJS and Apollo Server. It also reports a memory leak through nginx on 26.15.0 that is gone on 26.15.1. The live post suggested a reverse proxy as a stopgap, so it needed correcting. The vulnerability itself is confirmed by the Node.js advisory; the proxy result rests on Hacktron's account alone, and the post says so. Cloudflare's Dec 18 WAF rules, open since yesterday's run, are now in the post. Exploitation: none confirmed, not in KEV (Dec 18 feed), CISA SSVC "none" on Dec 17. Sources: [Hacktron](https://www.hacktron.ai/blog/node-json-parse-to-rce), [Node.js advisory](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability), [Cloudflare WAF release](https://developers.cloudflare.com/changelog/post/2026-12-18-emergency-waf-release/).
+- **Next.js 17 will remove webpack (announced Dec 16, missed by the Dec 17-19 runs): `watch`.** Turbopack becomes the only bundler in early 2027. Next.js 16 gets fixes for at least 18 months after that. There is no firm date and nothing to do this week, so it fails the "act soon" test. Good Wednesday guide topic; postable as a brief once a Next.js 17 date is set. Source: [Next.js blog](https://nextjs.org/blog/deprecating-webpack-support-as-nextjs-moves-to-turbopack).
+- **OpenAI API incident (Dec 20, from 01:03 UTC, major):** Live session and Realtime call creation, some Moderations requests, slower Embeddings and Chat Completions. Mitigated by 01:18 UTC, still "monitoring" when checked. No action for teams: `none`.
+- **GitHub reviewed advisories since Dec 18:** Vaadin, TerriaJS Server, zserio, plumber, OpenRemote, pretalx. Not core stack: `none`.
+- **npm malware feed since Dec 18 (names only):** Baileys forks, `raster-*`, small-scope platform binaries, lookalike CSS plugins. No popular package seen: `none`.
+- **CISA KEV:** nothing added after Dec 18 (Acronis, Mitel). `none`.
+- **Changelogs (GitHub, Vercel, Cloudflare, Node.js, Next.js, React, Postgres, OpenAI news):** nothing else that needs action. GitHub retired some Copilot models on Dec 18; that affects the coding tool, not apps: `none`.
+- **AI API deprecation pages (OpenAI, Anthropic, Gemini, Bedrock, searched by date):** no new notice found for Dec 16-20. Two Gemini TTS preview models have a January 30, 2027 shutdown date; when that was announced was not checked.
+- **Provider status since Dec 18:** Cloudflare minor; Claude major on Dec 18 (known, resolved); GitHub impact "none". Vercel, npm, Supabase and Stripe returned no rows, which was not confirmed as "no incidents".
+- **Watch items re-checked:** Claude Opus 4.5 retirement (Jan 22, 2027) is **closed**. The "no post yet" notes of Dec 17-19 were wrong: `claude-sonnet-4-5-retirement-migration` has covered it since Nov 26. All Next.js Dec 15 high and medium advisories now have CVE IDs (CVE-2026-154798 to -154801 and -154807 to -154810 among them); `nextjs-december-2026-security-release-16-5` still says there are none and needs a one-line update (one post per run). Better Auth: no new advisory. DOMPurify still 3.5.1, `@swc/anyformat-image-win32-ia32-msvc` still 0.2.2. Convex not re-checked beyond KEV.
+- **Not checked:** Chrome release contents, Stripe changelog. The release query covered 19 stack repositories and showed only Next.js canaries and Better Auth 1.7.31 since Dec 18.
+
+**Live copies need the same correction (not done, needs a live session).** The Dev.to and Hashnode copies posted on Dec 19 still suggest a reverse proxy as a stopgap. The Medium import is due today; import after this refresh is live so it picks up the new text.
+
+**Dev.to/Hashnode update note (prepared, not posted).** Researchers report running code on a Node.js 26 server through a reverse proxy, and in test apps built with Next.js, Express and NestJS. Here is why nginx in front is not a reason to delay 26.15.1, and which services to upgrade first.
+
+**X thread outline (prepared, not posted).**
+1. Running Node.js 26 behind nginx and waiting to patch? Don't. New research on CVE-2026-143945 reports code execution through a reverse proxy.
+2. Hacktron also reports it in test apps on Next.js 16.5.0 and 16.5.1. A form with a Server Action was enough. Upgrading Next.js alone doesn't fix it: the bug is in the Node.js runtime.
+3. Upgrade to 26.15.1, rebuild images and restart every process. Start with public pages that read forms or JSON cookies before login. Node 22 and 24 are not affected by this bug.
+4. Cloudflare added two blocking rules on Dec 18. Useful extra cover, not a fix. Full brief: <canonical URL>
+
+**Validation.** `validate:blog --allow-short-brief` passed: 2,560 prose words (over the 1,300 target because this is the second update to a live post), 4 internal links, metaTitle 54, description 149. `npm run lint` crashed out of memory again after 5 minutes. `npx eslint . --ignore-pattern '.claude/**'` finishes in 10 seconds and reports 53 existing errors in site code; this run changed no code. Publish guard: PASS, no warnings, build included.

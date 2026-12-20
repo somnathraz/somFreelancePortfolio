@@ -4,9 +4,9 @@ metaTitle: "Node.js December 2026 Security Releases: What to Patch"
 description: "Node.js 26.15.1 fixes a critical JSON.parse bug that can run code, after the Dec 9 release fixed 17 CVEs. See who is exposed and what to patch today."
 primaryKeyword: "Node.js security release December 2026"
 date: "2026-12-10"
-updated: "2026-12-18"
+updated: "2026-12-20"
 author: "Somanath Khadanga"
-readTime: "8 min read"
+readTime: "10 min read"
 category: "Security"
 tags:
   - Node.js
@@ -20,6 +20,26 @@ relatedService: "/services/production-readiness-upgrade"
 ---
 
 ![A server rack beside a key, a certificate and a clipboard checklist](/images/blog/nodejs-december-2026-security-release.png)
+
+## December 20 Update: A Reverse Proxy Is Not Enough
+
+**If you delayed the Node.js 26 upgrade because your app sits behind nginx or a load balancer, do it now.** On December 18, security firm Hacktron [published research](https://www.hacktron.ai/blog/node-json-parse-to-rce) on CVE-2026-143945, the `JSON.parse()` bug described in the next section. It reports attacks that go beyond the single exploit in the Node.js advisory:
+
+- **Code execution behind a proxy.** Hacktron says it ran code on a customer's staging server, through a reverse proxy, during a red team engagement on December 14. That app decoded several cookies as JSON before anyone logged in.
+- **Next.js is in scope.** It reports code execution in test apps on Next.js 16.5.0 and 16.5.1 running Node.js 26.14.0 and 26.15.0. The page needed only a form with a Server Action, even one that ignored its input and returned nothing.
+- **Other frameworks too.** It reports the same result in lab setups of Express, NestJS and Apollo Server. The NestJS app had no POST routes, because the body was parsed before the 404.
+- **Memory leaks through nginx.** With nginx passing the original host, a vulnerable Next.js app returned 256 bytes of process memory in three of three runs. On 26.15.1 it returned none.
+
+These are Hacktron's own results. We have not reproduced them, and the proxy case rests on its account alone. Hacktron also says each exploit had to be adapted to its target, and that it has not shown code execution against the unmodified Next.js starter app with Node's default header limit.
+
+**What this changes for you:**
+
+1. **Move every Node.js 26 service to 26.15.1, including those behind a proxy.** Start with public pages that use forms, Server Actions or JSON cookies before login.
+2. **Upgrading Next.js does not fix this.** The bug is in the Node.js runtime, so a patched Next.js on Node.js 26.15.0 is still exposed. You need both updates.
+3. **Do not rely on searching logs for `application/json`.** Hacktron's Next.js test used an ordinary multipart form submission, and the home page still loaded after every run. Clean logs and passing health checks do not prove that nothing happened.
+4. **Using Cloudflare?** On December 18 it added [two blocking rules](https://developers.cloudflare.com/changelog/post/2026-12-18-emergency-waf-release/) for this CVE to its Managed Ruleset. Confirm that the ruleset is on for your zone. Both rules are labeled as denial-of-service detections, so treat them as extra cover while you upgrade.
+
+**Exploitation status:** we found no confirmed attacks in the wild, and the CVE was not in [CISA's exploited list](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) in the latest release we checked (December 18).
 
 ## December 17 Update: Critical JSON.parse Bug in Node.js 26
 
@@ -35,7 +55,7 @@ relatedService: "/services/production-readiness-upgrade"
 - the exact Node.js binary it was written for;
 - a direct connection to Node.js, with no HTTP reverse proxy in between. With nginx in front, it did not work.
 
-The project is clear that these describe one exploit, not a safe configuration. Apps behind nginx can still be crashed, and other ways to exploit the same bug may exist. Upgrading is the only fix it lists.
+The project is clear that these describe one exploit, not a safe configuration. Apps behind nginx can still be crashed, and other ways to exploit the same bug may exist. Hacktron has since reported some (see the December 20 update above). Upgrading is the only fix it lists.
 
 **Affected versions:**
 
@@ -52,9 +72,9 @@ The project is clear that these describe one exploit, not a safe configuration. 
 2. Bump `.nvmrc`, `engines`, CI and every `FROM node:26` line to 26.15.1. The official Docker images for 26.15.1 were published on Docker Hub late on December 17 (UTC). Rebuild with `docker build --pull` so an older cached base is not reused.
 3. Restart every Node.js process after upgrading, as the advisory says, including long-running workers and containers built from older images.
 4. 26.15.1 is a full release with many non-security commits, not a one-line patch. Run your test suite, then roll out to one instance before the rest.
-5. If you cannot upgrade within hours, these reduce risk but do not fix it: keep a reverse proxy in front of every public Node.js 26 service, cap request body sizes, and avoid endpoints that echo raw parsed JSON back to the caller. This is our suggestion based on the conditions above, not advice from the advisory.
+5. If you cannot upgrade within hours, these reduce risk but do not fix it: temporarily restrict public routes that parse input before login, cap request body sizes, and avoid endpoints that echo parsed input back to the caller. Keep your reverse proxy, but do not count it as protection. The first step follows Hacktron's guidance; the rest is our suggestion, not advice from the advisory.
 
-**Not reported:** the advisory does not describe exploitation in the wild, and CVE-2026-143945 was not in CISA's exploited list as of December 18. If you are on Node.js 22 or 24, nothing in this update applies; the December 9 release below still does.
+**Not reported:** the advisory does not describe exploitation in the wild, and CVE-2026-143945 was not in CISA's exploited list as of December 18 (see the December 20 update above for what researchers have shown since). If you are on Node.js 22 or 24, nothing in this update applies; the December 9 release below still does.
 
 ## The December 9 Release
 
@@ -133,6 +153,7 @@ Two details matter when you upgrade:
 ## What to Watch Next
 
 - **More follow-up fixes.** Several December CVEs complete earlier patches, and the JSON.parse fix arrived outside the normal schedule eight days later, so expect to repeat this process.
+- **Reports of real attacks on CVE-2026-143945.** If CISA adds it to its exploited list, treat any Node.js 26 service that was still unpatched as needing an investigation, not only an upgrade.
 - **Other V8-based runtimes.** The bug sits in V8 14.6 and was fixed upstream first. If you run another runtime or tool that bundles a recent V8, check its own release notes. We have not confirmed which ones are affected.
 - **The Next.js security release** that followed on December 15. If you run Next.js, [upgrade to 16.5.2 or 15.5.31](/blog/nextjs-december-2026-security-release-16-5) in the same deploy window.
 - **`ws` 8.23.2 or later.** That version, also released on December 9, fixes [two high-severity denial-of-service bugs](https://github.com/websockets/ws/releases/tag/8.23.2). If you run WebSocket servers, include it in the same restart.
