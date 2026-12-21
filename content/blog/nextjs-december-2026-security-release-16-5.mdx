@@ -4,7 +4,7 @@ metaTitle: "Next.js December 2026 Security Release: 16.5.2, 15.5.31"
 description: "Next.js 16.5.2 and 15.5.31 fix five high and three medium severity bugs. Who is affected on Vercel and self-hosted, what to patch first, and how to check."
 primaryKeyword: "Next.js December 2026 security release"
 date: "2026-12-03"
-updated: "2026-12-16"
+updated: "2026-12-21"
 author: "Somanath Khadanga"
 readTime: "6 min read"
 category: "Security"
@@ -19,6 +19,8 @@ relatedService: "/services/nextjs-development"
 ---
 
 ![A laptop showing an upgrade progress bar next to a shield and a checklist on a desk](/images/blog/nextjs-december-2026-security-release-16-5.png)
+
+**Updated December 21, 2026:** all eight advisories now have CVE IDs, added to the table below, so scanners that match on CVE IDs can now flag these bugs.
 
 **Updated December 16, 2026:** the release is out, and this post now covers the published advisories instead of the advance notice.
 
@@ -38,14 +40,14 @@ What each bug needs depends on your setup:
 
 | Issue | Severity | You're exposed if |
 | --- | --- | --- |
-| [Credential disclosure through Server Action redirects](https://github.com/vercel/next.js/security/advisories/GHSA-4f2j-f7g9-g3gf) | High | You host on Vercel, and a Server Action redirects to a route in your app that then redirects to a site an attacker controls |
-| [Exposed build files](https://github.com/vercel/next.js/security/advisories/GHSA-rq6j-fh97-5944) | High | You self-host and set `distDir` inside `public/` or another served folder |
-| [HEAD requests to streaming routes](https://github.com/vercel/next.js/security/advisories/GHSA-88fg-wmqf-r2vf) | High | You self-host a streaming `GET` Route Handler (such as Server-Sent Events) with no `HEAD` export |
-| [Crafted TIFF image](https://github.com/vercel/next.js/security/advisories/GHSA-8887-pcm3-cj28) | High | You self-host, and the image optimizer can read user uploads from your own domain |
-| [Extreme-size PNG image](https://github.com/vercel/next.js/security/advisories/GHSA-7v27-pfr2-q832) | High | You self-host, and the optimizer accepts images from a source an attacker controls |
-| [Script injection through link prefetch](https://github.com/vercel/next.js/security/advisories/GHSA-v7pf-f7p7-pj9g) | Medium | A `<Link>` in the App Router takes its `href` from user input. On 15.x, only with `experimental.clientSegmentCache` on |
-| [Middleware bypass with repeated query parameters](https://github.com/vercel/next.js/security/advisories/GHSA-v3w4-h9c5-whmh) | Medium | Middleware checks access with a query-based matcher, and the page doesn't check again |
-| [Font fetching trusts compromised authorities](https://github.com/vercel/next.js/security/advisories/GHSA-ccxq-p9j9-rxm5) | Medium | You build with Turbopack and `next/font/google`, and someone can intercept the build's network traffic |
+| [Credential disclosure through Server Action redirects](https://github.com/vercel/next.js/security/advisories/GHSA-4f2j-f7g9-g3gf) (CVE-2026-154798) | High | You host on Vercel, and a Server Action redirects to a route in your app that then redirects to a site an attacker controls |
+| [Exposed build files](https://github.com/vercel/next.js/security/advisories/GHSA-rq6j-fh97-5944) (CVE-2026-154808) | High | You self-host and set `distDir` inside `public/` or another served folder |
+| [HEAD requests to streaming routes](https://github.com/vercel/next.js/security/advisories/GHSA-88fg-wmqf-r2vf) (CVE-2026-154801) | High | You self-host a streaming `GET` Route Handler (such as Server-Sent Events) with no `HEAD` export |
+| [Crafted TIFF image](https://github.com/vercel/next.js/security/advisories/GHSA-8887-pcm3-cj28) (CVE-2026-154800) | High | You self-host, and the image optimizer can read user uploads from your own domain |
+| [Extreme-size PNG image](https://github.com/vercel/next.js/security/advisories/GHSA-7v27-pfr2-q832) (CVE-2026-154799) | High | You self-host, and the optimizer accepts images from a source an attacker controls |
+| [Script injection through link prefetch](https://github.com/vercel/next.js/security/advisories/GHSA-v7pf-f7p7-pj9g) (CVE-2026-154810) | Medium | A `<Link>` in the App Router takes its `href` from user input. On 15.x, only with `experimental.clientSegmentCache` on |
+| [Middleware bypass with repeated query parameters](https://github.com/vercel/next.js/security/advisories/GHSA-v3w4-h9c5-whmh) (CVE-2026-154809) | Medium | Middleware checks access with a query-based matcher, and the page doesn't check again |
+| [Font fetching trusts compromised authorities](https://github.com/vercel/next.js/security/advisories/GHSA-ccxq-p9j9-rxm5) (CVE-2026-154807) | Medium | You build with Turbopack and `next/font/google`, and someone can intercept the build's network traffic |
 
 Vercel hosting doesn't put you in the clear. The first bug is specifically about Vercel-hosted apps: it can leak cache credentials and an OpenID Connect token. The three denial-of-service bugs are described for self-hosted servers, where one image request, or HEAD requests to a streaming route, can run the process out of memory.
 
@@ -97,8 +99,8 @@ If middleware is the only thing protecting a page or API route, move the check n
 
 ## What to Watch Next
 
-- **Exploitation reports.** We found none as of December 16. The fixes are public now, so others can study them.
-- **CVE numbers.** The GitHub advisories had none when we checked. Scanners that match on CVE IDs may miss these bugs for now, so check by version.
+- **Exploitation reports.** We found none as of December 21, and none of the eight CVEs is in CISA's Known Exploited Vulnerabilities catalog (December 18 update). The fixes are public now, so others can study them.
+- **CVE numbers.** The advisories had none at release; all eight now have CVE IDs (CVE-2026-154798 to -154801 and CVE-2026-154807 to -154810). If your scanner still doesn't flag an affected app, its database may lag, so check the installed version too.
 - **Node.js.** The [December 9 Node.js release](/blog/nodejs-december-2026-security-release) fixed 17 more CVEs. Next.js 16.5.2 needs Node.js 20.9 or later, but 20.x is past end of life. Use a patched 22, 24 or 26 release.
 
 ## Related Reading
