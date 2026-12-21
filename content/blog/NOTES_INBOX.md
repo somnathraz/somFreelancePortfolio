@@ -208,3 +208,8 @@ framing: educational scenario; a common developer mistake, never "it happened to
 source: interview-traps systems/payments/02-idempotency-race (README, bug.ts, fix.ts, episode.ts, proof.test.ts), commit bed071e on 2026-11-15. README output quoted: bug "25 of 50 apps retried ... 25 charged twice, ₹50,000 extra, every one told PAID"; fix "Every customer charged once: ₹1,00,000". Caveats stated: in-process bank stand-in at 60 ms, retries timed at 10 ms to land in the gap, pending rows left when the process dies.
 external sources: PostgreSQL docs (INSERT ON CONFLICT, Read Committed), IETF draft-ietf-httpapi-idempotency-key-header-09 (409 for a concurrent retry), Stripe low-level error guide.
 why this topic: newest finished trap with no post; no repo commits since 2026-11-23. Next Thursday candidates: the double charge on retry (Payments day 2, overlaps with this post, so a short one or skip), or the Payments rollup once days 5-7 land.
+
+### Fractional CTO vs a technical partner
+status: used (auto-written 2026-12-21 as content/blog/fractional-cto-vs-technical-partner.mdx)
+slot: Monday (buyer post, editorial guide queue week 12, the last campaign slot; weeks 9 and 10 stay blocked on evidence)
+framing: educational; comparison table labelled qualitative; the common mistake is a general pattern, not a client story. Studio disclosed as a hands-on technical partner, not a fractional CTO service. Not legal or tax advice (stated in the post).
