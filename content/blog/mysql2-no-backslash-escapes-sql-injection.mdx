@@ -1,0 +1,98 @@
+---
+title: "mysql2 SQL Injection (CVE-2026-139877): Check Your sql_mode, Then Upgrade"
+metaTitle: "mysql2 CVE-2026-139877: SQL Injection Fix and Checks"
+description: "mysql2 3.24.6 and older can turn parameterised query() calls into SQL injection when MySQL runs NO_BACKSLASH_ESCAPES. Who is exposed, how to fix and verify."
+primaryKeyword: "mysql2 CVE-2026-139877"
+date: "2026-12-22"
+updated: "2026-12-22"
+author: "Somanath Khadanga"
+readTime: "6 min read"
+category: "Security"
+tags:
+  - mysql2
+  - MySQL
+  - Node.js
+  - npm security
+  - SaaS security
+shareImage: "/images/blog/mysql2-no-backslash-escapes-sql-injection.png"
+relatedService: "/services/production-readiness-upgrade"
+---
+
+![A database cylinder behind a row of placeholder slots, with one slot cracked open and a shield and wrench beside it](/images/blog/mysql2-no-backslash-escapes-sql-injection.png)
+
+Most Node.js teams treat `connection.query('... WHERE x = ?', [value])` as the safe way to talk to MySQL. For one server setting, it wasn't.
+
+On December 21, 2026, GitHub published a high-severity advisory for `mysql2`, the MySQL driver behind a large share of Node.js apps (about 28.5 million npm downloads in the week before the advisory). Versions up to 3.24.6 escape values in a way that breaks when the MySQL server runs with the `NO_BACKSLASH_ESCAPES` SQL mode. In that mode, a value passed through a `?` placeholder can end the string early and run as SQL.
+
+The fix has been out since November 29 in 3.25.0. The advisory is what makes it urgent: scanners will now flag it, and the details of how it works are public.
+
+There is a second, smaller item this week too: a CPU-blocking bug in `probe-image-size`, covered further down.
+
+## What Happened
+
+The [GitHub advisory GHSA-f763-mv98-7rv9](https://github.com/advisories/GHSA-f763-mv98-7rv9) (CVE-2026-139877, CVSS 7.4) explains the root cause. When `mysql2` builds a query on the client, it escapes a single quote as `\'`. That is correct under MySQL's default settings, where a backslash escapes the next character.
+
+`NO_BACKSLASH_ESCAPES` changes that rule. With it on, the server reads a backslash as an ordinary character. So the escaped quote closes the string literal, and whatever follows in the value is treated as SQL. The advisory shows this returning rows from a table the application never queried.
+
+The affected paths are the ones that format SQL on the client:
+
+- `connection.query()` with a values array (the text protocol)
+- `connection.escape()`
+- `SqlString.escape()`
+
+`connection.execute()` is **not** affected. It uses server-side prepared statements, so values never pass through the escaping function.
+
+The CVSS score is "high" rather than "critical" because of one precondition: the server session must have `NO_BACKSLASH_ESCAPES` in its `sql_mode`. That is not a MySQL default. An attacker can't switch it on; your deployment has to have done that.
+
+## Who Is Affected
+
+You need all three of these:
+
+1. **`mysql2` 3.24.6 or older**, installed directly or pulled in by an ORM or query builder.
+2. **`NO_BACKSLASH_ESCAPES` active** for the session, through `my.cnf`, a server flag, a managed database parameter group, or a `SET sql_mode` your app or ORM sends after connecting. Teams usually turn it on for standards compatibility or to store literal backslashes.
+3. **Values from users reaching `query()`, `escape()` or `SqlString.escape()`**, either in your code or inside a library that calls them for you.
+
+If you use Postgres, this doesn't apply to you. If your app is on MySQL but every query goes through `execute()`, you are not exposed through this bug, though you should still upgrade.
+
+What we could not confirm: which ORMs and query builders send values through `mysql2`'s `query()` rather than `execute()`. Don't assume yours is safe. Check its MySQL dialect, or just upgrade the driver, which fixes every caller at once.
+
+There is no report of exploitation. The CVE is not in CISA's Known Exploited Vulnerabilities catalog as of its December 18 update.
+
+## What to Do Today
+
+1. **Find every copy of the driver.** Run `npm ls mysql2` (or `pnpm why mysql2`) in each service, worker and script repository. Many ORMs ask you to install `mysql2` yourself, so the version you installed is the one in use.
+2. **Upgrade to 3.25.0 or later.** The [3.25.0 release](https://github.com/sidorares/node-mysql2/releases/tag/v3.25.0) contains the fix. The current `latest` on npm is 3.27.0. Commit the lockfile, rebuild images and restart every process, including background workers.
+3. **Check the SQL mode your app actually gets.** Run `SELECT @@GLOBAL.sql_mode, @@SESSION.sql_mode;` from a connection opened the same way your app opens one, not from an admin console. Also search your code and ORM config for `sql_mode` and `NO_BACKSLASH_ESCAPES`.
+4. **If you use the mode on purpose, set the new option.** 3.25.0 adds a `noBackslashEscapes` connection option that always escapes for this mode, whatever the server reports. Use it if your app changes `sql_mode` with a `SET` statement after connecting, since the driver may not see that change.
+5. **If you can't upgrade today,** move the queries that take user input to `execute()`, or remove `NO_BACKSLASH_ESCAPES` from the session if nothing depends on it. Test both in staging first: removing the mode changes how stored backslashes are read.
+
+## How to Verify You're Safe
+
+- `npm ls mysql2` shows 3.25.0 or later everywhere, and the running containers were built after the upgrade.
+- `@@SESSION.sql_mode` from an app connection matches what you expect.
+- In staging with `NO_BACKSLASH_ESCAPES` on, a test value containing a backslash and a single quote is stored and read back unchanged, with no SQL error.
+- Your dependency scanner no longer reports GHSA-f763-mv98-7rv9.
+
+If the mode was on in production and you ran an affected version, review database logs for queries with unexpected `UNION` clauses or comment markers. Anything suspicious should be handled as an incident: keep the logs, then rotate the credentials that database user could reach.
+
+## Also This Week: probe-image-size Can Block the Event Loop
+
+`probe-image-size` reads image dimensions from files and URLs. It has about 15 million weekly npm downloads, mostly as a dependency of other tools. [GHSA-gvwc-5hr5-44p8](https://github.com/advisories/GHSA-gvwc-5hr5-44p8) (CVE-2026-134164, CVSS 7.5) reports that a small crafted JPEG can keep the parser busy for about 23 seconds. During that time, a single Node.js process serves nothing else. Two related low-severity advisories cover memory growth in the WebP and AVIF parsers.
+
+All three are fixed in 7.5.0, which has been on npm since October 26. If you accept image uploads or probe image URLs that users submit, run `npm ls probe-image-size` and upgrade. If the parsing runs in your web process, consider moving it to a worker with a timeout as well.
+
+## What to Watch Next
+
+- Statements from ORM and query-builder maintainers about whether their MySQL dialects use the affected path.
+- Any report of exploitation, or the CVE appearing in CISA KEV.
+- Your managed MySQL provider's parameter groups. We did not check which providers, if any, enable this mode by default, so read yours rather than assuming.
+
+## Related Reading
+
+- [node-tar 8 security advisories: what to patch](/blog/node-tar-8-security-advisories-december-2026)
+- [cross-spawn Windows command injection: who is exposed](/blog/cross-spawn-windows-command-injection-december-2026)
+- [ws and Socket.IO WebSocket DoS fixes](/blog/ws-socketio-websocket-dos-december-2026)
+
+## Next Step
+
+If your team can't quickly say which database drivers each service uses, which SQL mode they run under and which queries take user input, that is the gap to close first. The [production readiness upgrade](/services/production-readiness-upgrade) service includes that kind of dependency and data-access review.
