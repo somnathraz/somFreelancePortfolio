@@ -5,6 +5,7 @@ import { ArrowRight, Check, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { EmailCodeField, useEmailCode } from "@/components/EmailCodeField";
 import { trackEvent } from "@/lib/analytics";
 
 const PRODUCT_TYPES = ["New product", "Existing system"] as const;
@@ -44,7 +45,8 @@ const selectClass =
 
 export function ContactForm() {
   const [name, setName] = useState("");
-  const [contact, setContact] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [building, setBuilding] = useState("");
   const [productType, setProductType] = useState<string>(PRODUCT_TYPES[0]);
   const [supportNeeded, setSupportNeeded] = useState<string>(SUPPORT_NEEDS[6]);
@@ -54,9 +56,27 @@ export function ContactForm() {
   const [timezone, setTimezone] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [error, setError] = useState("");
+  const verification = useEmailCode(email);
+
+  async function sendCode() {
+    setStatus("loading");
+    setError("");
+    try {
+      await verification.send();
+      setStatus("idle");
+    } catch (err) {
+      setStatus("error");
+      setError(err instanceof Error ? err.message : "Failed to send the code. Try WhatsApp instead.");
+    }
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (!verification.isSent) {
+      await sendCode();
+      return;
+    }
+
     setStatus("loading");
     setError("");
 
@@ -66,7 +86,9 @@ export function ContactForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name,
-          contact,
+          email,
+          phone,
+          ...verification.proof,
           building,
           stage: productType,
           budget,
@@ -96,7 +118,9 @@ export function ContactForm() {
 
       setStatus("success");
       setName("");
-      setContact("");
+      setEmail("");
+      setPhone("");
+      verification.reset();
       setBuilding("");
       setProductType(PRODUCT_TYPES[0]);
       setSupportNeeded(SUPPORT_NEEDS[6]);
@@ -142,17 +166,36 @@ export function ContactForm() {
         </div>
         <div>
           <label htmlFor="contact-email" className={labelClass}>
-            Email or WhatsApp
+            Email
           </label>
           <Input
             id="contact-email"
+            type="email"
             required
-            value={contact}
-            onChange={(e) => setContact(e.target.value)}
+            maxLength={160}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@company.com"
             className={fieldClass}
-            placeholder="you@company.com or +91…"
+            autoComplete="email"
           />
         </div>
+      </div>
+
+      <div>
+        <label htmlFor="contact-phone" className={labelClass}>
+          Phone or WhatsApp (optional)
+        </label>
+        <Input
+          id="contact-phone"
+          type="tel"
+          maxLength={40}
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          placeholder="+91…"
+          className={fieldClass}
+          autoComplete="tel"
+        />
       </div>
 
       <div>
@@ -163,6 +206,7 @@ export function ContactForm() {
           id="contact-building"
           required
           rows={4}
+          maxLength={2000}
           value={building}
           onChange={(e) => setBuilding(e.target.value)}
           className="min-h-[110px] border-white/10 bg-white/[0.03] text-white placeholder:text-zinc-600 focus-visible:border-white/25 focus-visible:ring-white/10"
@@ -271,8 +315,19 @@ export function ContactForm() {
         </div>
       </div>
 
-      {status === "error" ? (
-        <p className="text-sm text-red-400">{error}</p>
+      {verification.isSent ? (
+        <EmailCodeField
+          id="contact-code"
+          verification={verification}
+          onResend={sendCode}
+          disabled={status === "loading"}
+        />
+      ) : null}
+
+      {status === "error" && error ? (
+        <p role="alert" className="text-sm text-red-400">
+          {error}
+        </p>
       ) : null}
 
       <Button
@@ -288,7 +343,7 @@ export function ContactForm() {
           </>
         ) : (
           <>
-            Send to an engineer
+            {verification.isSent ? "Verify and send" : "Verify email to send"}
             <ArrowRight className="ml-2 h-4 w-4" />
           </>
         )}

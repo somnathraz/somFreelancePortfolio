@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sendEnquiryNotification } from "@/lib/email";
+import { claimCode, normalizeEmail } from "@/lib/enquiry-code";
 
 const MVP_STAGES = new Set([
   "Idea / validating",
@@ -14,7 +15,8 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const name = typeof body.name === "string" ? body.name.trim() : "";
-    const contact = typeof body.contact === "string" ? body.contact.trim() : "";
+    const email = normalizeEmail(body.email);
+    const phone = typeof body.phone === "string" ? body.phone.trim() : "";
     const building = typeof body.building === "string" ? body.building.trim() : "";
     const stage = typeof body.stage === "string" ? body.stage.trim() : "";
     const budget = typeof body.budget === "string" ? body.budget.trim() : "";
@@ -28,16 +30,20 @@ export async function POST(request: NextRequest) {
     const timezone =
       typeof body.timezone === "string" ? body.timezone.trim() : undefined;
 
-    if (!name || !contact || !building || !stage || !budget) {
+    if (!email) {
+      return NextResponse.json({ error: "Please enter a valid email address." }, { status: 400 });
+    }
+
+    if (!name || !building || !stage || !budget) {
       return NextResponse.json(
-        { error: "Name, contact, project details, stage, and budget are required." },
+        { error: "Name, project details, stage, and budget are required." },
         { status: 400 }
       );
     }
 
     if (
       name.length > 120 ||
-      contact.length > 160 ||
+      phone.length > 40 ||
       building.length > 2000 ||
       budget.length > 120
     ) {
@@ -49,18 +55,29 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Invalid stage selection." }, { status: 400 });
     }
 
-    await sendEnquiryNotification({
-      name,
-      contact,
-      building,
-      stage,
-      budget,
-      launchDate: launchDate || "Not specified",
-      source,
-      supportNeeded,
-      engagement,
-      timezone,
-    });
+    const check = claimCode(email, body.code, body.codeToken);
+    if (!check.ok) {
+      return NextResponse.json({ error: check.error }, { status: 400 });
+    }
+
+    try {
+      await sendEnquiryNotification({
+        name,
+        email,
+        phone: phone || undefined,
+        building,
+        stage,
+        budget,
+        launchDate: launchDate || "Not specified",
+        source,
+        supportNeeded,
+        engagement,
+        timezone,
+      });
+    } catch (error) {
+      check.release();
+      throw error;
+    }
 
     return NextResponse.json({ success: true });
   } catch (error) {

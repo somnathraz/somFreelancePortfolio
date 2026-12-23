@@ -5,6 +5,7 @@ import { useHelperStore } from "@/features/visitor-guide/helper-store";
 import { helperActions } from "@/features/visitor-guide/action-runner";
 import { ArrowLeft, ArrowRight, Loader2, Sparkles, Check, Phone, Mail, User } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { EmailCodeField, useEmailCode } from "@/components/EmailCodeField";
 
 const STAGES = ["Idea", "Design", "Prototype", "Existing application", "Live product"];
 
@@ -38,6 +39,21 @@ export function ProjectBriefForm() {
   } = useHelperStore();
 
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [isSendingCode, setIsSendingCode] = useState(false);
+  const verification = useEmailCode(briefData.email);
+  const isBusy = isSubmittingBrief || isSendingCode;
+
+  const sendCode = async () => {
+    setValidationError(null);
+    setIsSendingCode(true);
+    try {
+      await verification.send();
+    } catch (err) {
+      setValidationError(err instanceof Error ? err.message : "We couldn't send the code.");
+    } finally {
+      setIsSendingCode(false);
+    }
+  };
 
   const handleNext = () => {
     setValidationError(null);
@@ -76,10 +92,13 @@ export function ProjectBriefForm() {
       return;
     }
 
-    const success = await submitBrief();
-    if (!success) {
-      // Error is set in store and will render below
+    if (!verification.isSent) {
+      await sendCode();
+      return;
     }
+
+    // On failure the store sets briefError, which renders below.
+    if (await submitBrief(verification.proof)) verification.reset();
   };
 
   // Step 0: Invitation to prepare brief
@@ -363,6 +382,16 @@ export function ProjectBriefForm() {
             />
           </div>
 
+          {verification.isSent && (
+            <EmailCodeField
+              id="brief-code"
+              verification={verification}
+              onResend={sendCode}
+              disabled={isBusy}
+              compact
+            />
+          )}
+
           {validationError && (
             <p className="text-[11px] text-red-400 font-medium">{validationError}</p>
           )}
@@ -384,17 +413,17 @@ export function ProjectBriefForm() {
           </button>
           <button
             type="submit"
-            disabled={isSubmittingBrief}
+            disabled={isBusy}
             className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-black hover:bg-emerald-400 disabled:bg-zinc-700 disabled:text-zinc-400 transition-colors"
           >
-            {isSubmittingBrief ? (
+            {isBusy ? (
               <>
                 <Loader2 className="h-3 w-3 animate-spin" />
-                Submitting...
+                Sending...
               </>
             ) : (
               <>
-                Submit Brief
+                {verification.isSent ? "Verify and send" : "Verify email to send"}
                 <ArrowRight className="h-3 w-3" />
               </>
             )}

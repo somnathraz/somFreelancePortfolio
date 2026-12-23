@@ -53,7 +53,7 @@ type HelperState = {
   updateBriefData: (data: Partial<BriefData>) => void;
   nextBriefSubStep: () => void;
   prevBriefSubStep: () => void;
-  submitBrief: () => Promise<boolean>;
+  submitBrief: (proof: { code: string; codeToken: string }) => Promise<boolean>;
 };
 
 export const useHelperStore = create<HelperState>((set, get) => ({
@@ -186,7 +186,7 @@ export const useHelperStore = create<HelperState>((set, get) => ({
     }));
   },
 
-  submitBrief: async () => {
+  submitBrief: async (proof) => {
     const { briefData, selectedJourneyId } = get();
     set({ isSubmittingBrief: true, briefError: null });
 
@@ -200,9 +200,9 @@ export const useHelperStore = create<HelperState>((set, get) => ({
 
     const payload = {
       name: briefData.name,
-      contact: briefData.phone
-        ? `${briefData.email} (Phone: ${briefData.phone})`
-        : briefData.email,
+      email: briefData.email,
+      phone: briefData.phone,
+      ...proof,
       building: `${briefData.building}\n\n[Main Challenge: ${briefData.challenge}]\n[Timeline: ${briefData.timeline}]`,
       stage: apiStage,
       budget: "Not specified",

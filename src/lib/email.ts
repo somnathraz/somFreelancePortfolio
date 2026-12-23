@@ -254,7 +254,9 @@ ${params.breakdown.map((line) => `- ${line}`).join("\n")}
 
 export interface EnquiryEmailParams {
     name: string;
-    contact: string;
+    /** Verified with a code before the enquiry is accepted. */
+    email: string;
+    phone?: string;
     building: string;
     stage: string;
     budget: string;
@@ -273,9 +275,26 @@ function escapeHtml(value: string): string {
         .replace(/"/g, '&quot;');
 }
 
+export async function sendEnquiryCode(email: string, code: string) {
+    // No visitor-supplied text here: this goes to an address nobody has verified yet.
+    return transporter.sendMail({
+        from: `"Somanath Studio" <${process.env.SES_FROM_EMAIL || 'dev@somanathkhadanga.com'}>`,
+        to: email,
+        subject: `${code} is your Somanath Studio code`,
+        html: `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; font-size:15px; line-height:1.6; color:#18181b;">
+  <p>Enter this code to send your project enquiry:</p>
+  <p style="font-size:30px; font-weight:700; letter-spacing:6px; margin:16px 0;">${code}</p>
+  <p>It works for 10 minutes. If you didn't request it, ignore this email.</p>
+  <p style="color:#71717a;">Somanath Studio, somanathkhadanga.com</p>
+</div>`,
+        text: `Your code to send your project enquiry: ${code}\n\nIt works for 10 minutes. If you didn't request it, ignore this email.\n\nSomanath Studio, somanathkhadanga.com`,
+    });
+}
+
 export async function sendEnquiryNotification(params: EnquiryEmailParams) {
     const name = escapeHtml(params.name.trim());
-    const contact = escapeHtml(params.contact.trim());
+    const email = escapeHtml(params.email.trim());
+    const phone = params.phone ? escapeHtml(params.phone.trim()) : "";
     const building = escapeHtml(params.building.trim());
     const stage = escapeHtml(params.stage.trim());
     const budget = escapeHtml(params.budget.trim());
@@ -291,6 +310,14 @@ export async function sendEnquiryNotification(params: EnquiryEmailParams) {
     const to = process.env.ENQUIRY_TO_EMAIL || process.env.GOOGLE_CALENDAR_ID || 'somnathkhadanga@gmail.com';
 
     const extraRows = [
+        phone
+            ? `<tr>
+            <td style="padding:0 0 12px 0;">
+              <p style="margin:0 0 4px 0; font-size:12px; text-transform:uppercase; letter-spacing:1px; color:#71717a;">Phone / WhatsApp</p>
+              <p style="margin:0; font-size:15px; color:#ffffff;">${phone}</p>
+            </td>
+          </tr>`
+            : "",
         supportNeeded
             ? `<tr>
             <td style="padding:0 0 12px 0;">
@@ -349,8 +376,8 @@ export async function sendEnquiryNotification(params: EnquiryEmailParams) {
           </tr>
           <tr>
             <td style="padding:0 0 12px 0;">
-              <p style="margin:0 0 4px 0; font-size:12px; text-transform:uppercase; letter-spacing:1px; color:#71717a;">Email / WhatsApp</p>
-              <p style="margin:0; font-size:15px; color:#ffffff;">${contact}</p>
+              <p style="margin:0 0 4px 0; font-size:12px; text-transform:uppercase; letter-spacing:1px; color:#71717a;">Email (verified)</p>
+              <p style="margin:0; font-size:15px; color:#ffffff;">${email}</p>
             </td>
           </tr>
           <tr>
@@ -389,7 +416,8 @@ export async function sendEnquiryNotification(params: EnquiryEmailParams) {
 ${isContact ? "New contact enquiry" : "New MVP project enquiry"}
 
 Name: ${params.name}
-Contact: ${params.contact}
+Email (verified): ${params.email}
+${params.phone ? `Phone / WhatsApp: ${params.phone}` : ""}
 Building: ${params.building}
 Stage: ${params.stage}
 ${params.supportNeeded ? `Support needed: ${params.supportNeeded}` : ""}
@@ -403,7 +431,7 @@ Source: ${params.source || 'saas-mvp-development'}
     return transporter.sendMail({
         from: `"Somanath Studio" <${process.env.SES_FROM_EMAIL || 'dev@somanathkhadanga.com'}>`,
         to,
-        replyTo: params.contact.includes('@') ? params.contact.trim() : undefined,
+        replyTo: params.email.trim(),
         subject: `${isContact ? "Contact" : "MVP"} enquiry: ${params.name.trim()}`,
         html,
         text,

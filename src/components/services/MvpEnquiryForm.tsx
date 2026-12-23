@@ -5,6 +5,7 @@ import { ArrowRight, Check, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { EmailCodeField, useEmailCode } from "@/components/EmailCodeField";
 import { trackEvent } from "@/lib/analytics";
 
 const STAGES = [
@@ -21,16 +22,35 @@ const labelClass = "mb-1.5 block text-xs font-medium uppercase tracking-wider te
 
 export function MvpEnquiryForm() {
   const [name, setName] = useState("");
-  const [contact, setContact] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [building, setBuilding] = useState("");
   const [stage, setStage] = useState<string>(STAGES[1]);
   const [budget, setBudget] = useState("");
   const [launchDate, setLaunchDate] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [error, setError] = useState("");
+  const verification = useEmailCode(email);
+
+  async function sendCode() {
+    setStatus("loading");
+    setError("");
+    try {
+      await verification.send();
+      setStatus("idle");
+    } catch (err) {
+      setStatus("error");
+      setError(err instanceof Error ? err.message : "Failed to send the code. Try WhatsApp instead.");
+    }
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (!verification.isSent) {
+      await sendCode();
+      return;
+    }
+
     setStatus("loading");
     setError("");
 
@@ -40,7 +60,9 @@ export function MvpEnquiryForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name,
-          contact,
+          email,
+          phone,
+          ...verification.proof,
           building,
           stage,
           budget,
@@ -67,7 +89,9 @@ export function MvpEnquiryForm() {
 
       setStatus("success");
       setName("");
-      setContact("");
+      setEmail("");
+      setPhone("");
+      verification.reset();
       setBuilding("");
       setStage(STAGES[1]);
       setBudget("");
@@ -110,19 +134,37 @@ export function MvpEnquiryForm() {
           />
         </div>
         <div>
-          <label htmlFor="mvp-contact" className={labelClass}>
-            Email or WhatsApp
+          <label htmlFor="mvp-email" className={labelClass}>
+            Email
           </label>
           <Input
-            id="mvp-contact"
+            id="mvp-email"
+            type="email"
             required
-            value={contact}
-            onChange={(e) => setContact(e.target.value)}
-            placeholder="you@company.com or +91…"
+            maxLength={160}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@company.com"
             className={fieldClass}
             autoComplete="email"
           />
         </div>
+      </div>
+
+      <div>
+        <label htmlFor="mvp-phone" className={labelClass}>
+          Phone or WhatsApp (optional)
+        </label>
+        <Input
+          id="mvp-phone"
+          type="tel"
+          maxLength={40}
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          placeholder="+91…"
+          className={fieldClass}
+          autoComplete="tel"
+        />
       </div>
 
       <div>
@@ -137,6 +179,7 @@ export function MvpEnquiryForm() {
           placeholder="Briefly describe the product, users, and the outcome you need."
           className={`${fieldClass} min-h-24`}
           rows={4}
+          maxLength={2000}
         />
       </div>
 
@@ -187,8 +230,19 @@ export function MvpEnquiryForm() {
         />
       </div>
 
+      {verification.isSent ? (
+        <EmailCodeField
+          id="mvp-code"
+          verification={verification}
+          onResend={sendCode}
+          disabled={status === "loading"}
+        />
+      ) : null}
+
       {status === "error" && error ? (
-        <p className="text-sm text-red-400">{error}</p>
+        <p role="alert" className="text-sm text-red-400">
+          {error}
+        </p>
       ) : null}
 
       <Button
@@ -204,7 +258,7 @@ export function MvpEnquiryForm() {
           </>
         ) : (
           <>
-            Send project details
+            {verification.isSent ? "Verify and send" : "Verify email to send"}
             <ArrowRight className="ml-2 h-4 w-4" />
           </>
         )}
