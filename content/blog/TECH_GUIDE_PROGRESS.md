@@ -12,6 +12,7 @@ Weekly practical upgrade / migration / fix guide. Not a published post. `draft-r
 | 2026-12-02 | OpenAI shuts down GPT-5 and o3 on December 11: SaaS migration guide | `openai-gpt-5-o3-retirement-migration` | `gpt-5`, `gpt-5-mini`, `gpt-5-nano`, `gpt-5-pro`, `o3`, `o3-pro` (and dated snapshots) shut down 2026-12-11 (notice 2026-06-11). Replacements `gpt-6.2-sol`, `gpt-6.1-terra`, `gpt-6-luna`, Sol `reasoning.mode: pro`. Sources: [OpenAI deprecations](https://developers.openai.com/api/docs/deprecations), [GPT-6.2 migration quickstart](https://developers.openai.com/api/docs/guides/latest-model), [reasoning guide](https://developers.openai.com/api/docs/guides/reasoning), [flex processing](https://developers.openai.com/api/docs/guides/flex-processing), [prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching), [List models](https://developers.openai.com/api/reference/resources/models/methods/list), model pages for gpt-5 / gpt-5-mini / gpt-5-nano / gpt-5-pro / o3 / o3-pro / gpt-6.2-sol / gpt-6.1-terra / gpt-6-luna (read, not linked) | published | validate:blog passed (2,200 prose words after a trim, 5 internal blog links, metaTitle 56, description 151, 3 FAQ); lint: 776 errors, same pre-existing count, none from this post (the MDX file itself: 0 errors, 1 warning); `npx next build` passed (postbuild IndexNow hook skipped), page prerendered (build ran before a ~65-word trim; validate:blog re-run after it) | New post, diagram cover. Local and uncommitted. See notes below. |
 | 2026-12-11 | Next.js 16.5 upgrade guide: what changes, what to test, how to roll back | `nextjs-16-5-upgrade-guide` | Next.js 16.5.0 released 2026-12-02, 16.5.1 on 2026-12-10; Dec 15 security release announced for the 16.5.x line. Sources: [16.5 release post](https://nextjs.org/blog/next-16-5), [Version 16 upgrade guide](https://nextjs.org/docs/app/guides/upgrading/version-16), [turbopackGc](https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopackGc), [use cache: remote](https://nextjs.org/docs/app/api-reference/directives/use-cache-remote), [agent upgrade](https://nextjs.org/docs/app/guides/upgrading/agent-upgrade), [v16.5.1 release](https://github.com/vercel/next.js/releases/tag/v16.5.1), [Dec 15 notice](https://nextjs.org/blog/upcoming-nextjs-security-release-december-2026) | draft-ready | validate:blog passed (2,172 prose words, 5 internal blog links, metaTitle 51, description 154, 3 FAQ); lint: 776 errors, same pre-existing count, none in the post; `npx next build` passed (run directly, so the postbuild IndexNow hook didn't run), page prerendered | New post. Cover generated (diagram). Links to the uncommitted `nextjs-december-2026-security-release-16-5` draft; see notes. |
 | 2026-12-16 | TypeScript 7 upgrade guide: fix your tsconfig, keep ESLint working, check Next.js | `typescript-7-upgrade-guide` | TypeScript 7.1 RC released 2026-12-04 (stable expected within about two weeks); 7.0 is npm `latest`. Sources: [7.0 announcement](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/), [7.1 RC](https://devblogs.microsoft.com/typescript/announcing-typescript-7-1-rc/), [6.0 announcement](https://devblogs.microsoft.com/typescript/announcing-typescript-6-0/), [Next.js TypeScript docs](https://nextjs.org/docs/app/api-reference/config/typescript), [Next.js 16.3](https://nextjs.org/blog/next-16-3), [typescript-eslint #10940](https://github.com/typescript-eslint/typescript-eslint/issues/10940) | draft-ready | `validate:blog` passed (1,967 prose words, 3 internal links, metaTitle 53, description 153, 3 FAQ). Lint and build: see notes | New post. Related service `/services/production-readiness-upgrade`. Auto-publish per doc/PUBLISHING.md |
+| 2026-12-23 | Stripe Endive upgrade guide: `payment_method_types` now returns a 400 | `stripe-endive-upgrade-guide` | API version `2026-12-16.endive` and stripe-node 23.4.0 (2026-12-17); breaking changes start at `2026-09-30.endive`. Sources: [Endive changelog](https://docs.stripe.com/changelog/endive), [PaymentIntent/SetupIntent removal](https://docs.stripe.com/changelog/endive/2026-09-30/removes-the-payment-method-types-parameter-from-payment-intents-and-setup-intents), [Checkout removal](https://docs.stripe.com/changelog/endive/2026-09-30/remove-payment-method-types-checkout-sessions), [dynamic payment methods](https://docs.stripe.com/payments/payment-methods/dynamic-payment-methods), [stripe-node 23 migration guide](https://github.com/stripe/stripe-node/wiki/Migration-guide-for-v23), [Stripe.js versioning](https://docs.stripe.com/sdks/stripejs-versioning), [webhook versioning](https://docs.stripe.com/webhooks/versioning) | draft-ready | `validate:blog` passed; lint: 0 issues in content/blog; build: runs in the publish guard. See notes | New post, first Stripe guide. Related service `/services/production-readiness-upgrade`. Auto-publish per doc/PUBLISHING.md |
 
 ## 2026-11-01 notes
 
@@ -284,3 +285,40 @@ TypeScript 7 is a native compiler that Microsoft says is typically 8x to 12x fas
 5. Keep the tsconfig cleanup even if you roll back, since it works on 6 too. Full guide: <canonical URL>
 
 **Validation.** `validate:blog` passed. `npm run lint` crashed out of memory (exit 134), as in recent runs; `npx eslint src scripts` reported 53 errors and 33 warnings, the same counts logged earlier today, and this run changed no code. The production build runs inside the publish guard without the IndexNow hook.
+
+## 2026-12-23 notes
+
+**Topic choice.** First Stripe guide, and a payments API upgrade after last week's compiler upgrade. No existing post covers a Stripe version upgrade.
+
+**On the 30-day window.** The breaking changes date from 2026-09-30, which is why last week's run passed on this topic. This week's trigger is the current version, `2026-12-16.endive`, and stripe-node 23.4.0 (Dec 17). The post states both dates and says nothing forces a move today.
+
+**Rejected this week.**
+- TypeScript 7.1 stable (7.1.2 on npm, Dec 17): same product as last week. Needs a refresh of `typescript-7-upgrade-guide`.
+- Next.js 16.5.3 (Dec 17): already covered by the 16.5 guide and the December security post.
+- Prisma ORM 8: a search result pointed to a Dec 4 changelog about RC upgrades; that page did not load, so nothing was verified.
+- OpenAI GPT-4o / GPT-4.1 January shutdowns: not checked this run. Still a January candidate.
+- GitHub Actions: the changelog page did not load and a search found no December notice. pnpm and Vite: registry lookups failed. Vercel, Chrome and Bedrock were not checked.
+
+**Checked locally (scratch folder, Dec 23, no Stripe account or API calls).**
+- stripe 23.4.0 sends `2026-12-16.endive` by default; 22.6.2 sends `2026-08-26.dahlia`.
+- With TypeScript 6.0.3, inline `payment_method_types` fails to compile on 23.4.0; the same object passed through a variable compiles cleanly.
+- 22.6.2 types already have the allowed and excluded parameters on PaymentIntents and SetupIntents. Checkout create has only the excluded one.
+- `verifyHeader()` without a tolerance accepted an hour-old signature on 22.6.2 and rejected it on 23.4.0. `constructEvent()` with tolerance 0 did the reverse.
+
+**Not tested.** Real Stripe requests (the 400 comes from Stripe's docs), Stripe.js Endive in a browser, Connect, Terminal, and SDKs other than Node.js.
+
+**Judgment calls (ours, not Stripe's).** Shipping PaymentIntent changes before the SDK, webhooks last, pinning `apiVersion` in code, logging the returned method list, and keeping the old endpoint for the first days.
+
+**Cover.** One API call (diagram). Text spelled correctly, no Stripe marks.
+
+**Draft dev.to / Hashnode intro (not posted).**
+`payment_method_types: ["card"]` is in a great many Stripe integrations, and on Stripe's Endive API release it returns a 400. A major update of the `stripe` package is enough to switch you over. This guide covers what to replace it with, why TypeScript may miss some calls, and an order for upgrading server, browser and webhooks with a rollback for each.
+
+**Draft X thread outline (not posted).**
+1. `payment_method_types: ["card"]` returns a 400 on Stripe's Endive API version for Checkout Sessions, PaymentIntents and SetupIntents. stripe-node 23 sends that version by default.
+2. Remove it to use dynamic payment methods, or send `allowed_payment_method_types`. It isn't a pure rename: incompatible methods are dropped silently instead of raising an error.
+3. TypeScript catches the old parameter only when it's written inside the call. Build the params in a variable first and it compiles. Search for the string as well.
+4. Also check `billing_cycle_anchor: "now"`, now `{ type: "now" }`, and any `constructEvent()` call with tolerance 0: in v23 that turns off the timestamp check.
+5. Upgrade server, browser and webhooks separately so each can be rolled back alone. Full guide: <canonical URL>
+
+**Validation.** `validate:blog` passed. `npm run lint` finished in a clean worktree with 63 errors and 36 warnings, all in existing `src` files and none in this post. All external links returned 200.

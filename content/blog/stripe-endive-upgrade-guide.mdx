@@ -1,0 +1,244 @@
+---
+title: "Stripe Endive Upgrade Guide: payment_method_types Now Returns a 400"
+metaTitle: "Stripe Endive Upgrade Guide: Fix payment_method_types"
+description: "Upgrade to Stripe Endive safely: replace payment_method_types, fix billing_cycle_anchor, move to stripe-node 23, version your webhooks, test and roll back."
+primaryKeyword: "Stripe Endive upgrade"
+date: "2026-12-23"
+updated: "2026-12-23"
+author: "Somanath Khadanga"
+readTime: "9 min read"
+category: "Production Readiness"
+tags:
+  - Stripe Endive
+  - Stripe API upgrade
+  - payment_method_types
+  - stripe-node 23
+  - webhooks
+shareImage: "/images/blog/stripe-endive-upgrade-guide.png"
+relatedService: "/services/production-readiness-upgrade"
+faq:
+  - question: "Will my Stripe integration break if I don't upgrade to Endive?"
+    answer: "Not because of these changes. They apply to requests made with an Endive API version and to pages that load Stripe.js Endive. The usual way to switch by accident is a major SDK update, because each stripe-node release sends the API version it was built with."
+  - question: "What replaces payment_method_types in Stripe Endive?"
+    answer: "Leave it out to use dynamic payment methods, which you manage in the Stripe Dashboard. To restrict a single payment, send excluded_payment_method_types or allowed_payment_method_types instead. The allowed list drops incompatible methods silently instead of returning an error."
+  - question: "Do I have to change payment_method_types on subscriptions and Payment Links?"
+    answer: "Not for this upgrade. The stripe-node 23.4.0 types still accept payment_settings.payment_method_types on subscriptions and invoices, and payment_method_types on Payment Links. The removal covers Checkout Sessions, PaymentIntents, SetupIntents and the matching Elements option."
+---
+
+![Four-step Stripe Endive upgrade flow: find calls, replace parameters, upgrade the SDK, switch webhooks](/images/blog/stripe-endive-upgrade-guide.png)
+
+One line appears in a great many Stripe integrations: `payment_method_types: ["card"]`. On Stripe's current API release, called Endive, that line makes the request fail. Creating a Checkout Session, PaymentIntent or SetupIntent with it [returns a 400 error](https://docs.stripe.com/changelog/endive/2026-09-30/removes-the-payment-method-types-parameter-from-payment-intents-and-setup-intents).
+
+Endive began with version `2026-09-30.endive`, which holds the breaking changes. The latest version is `2026-12-16.endive`, and stripe-node 23.4.0 followed on December 17 with that version built in. Nothing forces you to move today. The risk is moving without noticing, by merging a dependency update for the `stripe` package.
+
+This guide covers what changed, what to replace, and an order that keeps checkout working throughout.
+
+## Who Is Affected
+
+Stripe versions its API, so a request behaves according to the version it is sent with. Check three places, because each has its own version:
+
+| Part | What sets the version |
+| --- | --- |
+| Server requests | Your SDK release, unless you set `apiVersion` yourself |
+| Browser code | The Stripe.js release, or the major version of `@stripe/stripe-js` |
+| Webhook payloads | The version set on the endpoint, or your account default |
+
+For Node.js, stripe-node 22.6.2 sends `2026-08-26.dahlia` and 23.x sends an Endive version. For the browser, `@stripe/stripe-js` 10.x loads Stripe.js Endive.
+
+You can see the versions your account is using in the [Workbench overview](https://dashboard.stripe.com/workbench/overview).
+
+## What Breaks in Endive
+
+The [Endive changelog](https://docs.stripe.com/changelog/endive) lists over 25 breaking changes in its first version. Many concern Connect, reserves or one payment method. These are the ones most likely to touch a typical SaaS product.
+
+| Change | What you will see |
+| --- | --- |
+| `payment_method_types` removed from Checkout Session, PaymentIntent and SetupIntent requests | 400 error |
+| `paymentMethodTypes` removed from Elements | Stripe.js throws and Elements is not created |
+| `billing_cycle_anchor` takes an object when updating or resuming a subscription | The old string format is no longer accepted |
+| Payment Request Button removed | `elements.create('paymentRequestButton')` throws |
+| Billing fields set to `never` must be supplied by you (Elements with Checkout Sessions) | `checkout.confirm()` throws if required data is missing |
+| New `failed_tax_calculation` error code | Error handling that lists known codes will miss it |
+
+Two details are easy to misread:
+
+- **The response still contains `payment_method_types`.** It is now a read-only list that Stripe works out for you. Code that reads it can stay.
+- **Subscriptions, invoices and Payment Links are not part of this removal.** The stripe-node 23.4.0 types still accept `payment_settings.payment_method_types` and the Payment Links parameter. Don't delete those in a blanket search and replace.
+
+## Step 1: Find Every Call
+
+Search for the parameters, including the camelCase version used in the browser:
+
+```bash
+grep -rnE 'payment_method_types|paymentMethodTypes|billing_cycle_anchor' \
+  --include='*.ts' --include='*.tsx' --include='*.js' --include='*.jsx' \
+  --exclude-dir=node_modules .
+grep -rnE 'paymentRequestButton|PaymentRequestButtonElement|apiVersion' \
+  --include='*.ts' --include='*.tsx' --include='*.js' --include='*.jsx' \
+  --exclude-dir=node_modules .
+npm ls stripe @stripe/stripe-js @stripe/react-stripe-js
+```
+
+**Don't rely on TypeScript to find them all.** In a small project checked for this guide on December 23, stripe-node 23.4.0 reported a type error when `payment_method_types` was written directly inside the `create()` call. When the same object was built in a variable first and then passed in, the code compiled cleanly. Shared wrappers often work exactly that way, so the error would first appear at runtime.
+
+## Step 2: Choose a Replacement for Each Call
+
+There are three options, and the right one depends on why the list was there.
+
+**Option 1: remove the parameter.** Stripe then uses [dynamic payment methods](https://docs.stripe.com/payments/payment-methods/dynamic-payment-methods), which pick from the methods you enabled in the Dashboard. This suits most checkouts where `["card"]` was simply copied from an old example.
+
+**Option 2: exclude some methods.** Use `excluded_payment_method_types` when nearly everything is fine but one method is not. It can't exclude Apple Pay, Google Pay or Link, which have their own controls.
+
+**Option 3: allow only certain methods.** Use `allowed_payment_method_types` when the limit is deliberate:
+
+```diff
+ const session = await stripe.checkout.sessions.create({
+   mode: "payment",
+   line_items: [{ price: priceId, quantity: 1 }],
+   success_url: successUrl,
+-  payment_method_types: ["card"],
++  allowed_payment_method_types: ["card"],
+ });
+```
+
+This looks like a rename, but it behaves differently. The old parameter returned an error if a method didn't fit the payment. The new one drops that method silently. A mistake in currency or setup that used to fail loudly may now just show customers fewer choices, so log the `payment_method_types` list from the response while you roll out.
+
+### Check two things before choosing option 1
+
+Removing the list can make new payment methods appear, and some behave differently from cards.
+
+- **Delayed payments.** Some methods confirm later. If your code grants access as soon as the customer returns, or on `checkout.session.completed` without checking `payment_status`, fix that first. Handle `checkout.session.async_payment_succeeded` and `payment_intent.succeeded` too.
+- **Redirects.** If your server confirms the PaymentIntent, a method that redirects the customer may need a `return_url`. If you can't support redirects, turn them off:
+
+```ts
+const intent = await stripe.paymentIntents.create({
+  amount: 2000,
+  currency: "usd",
+  automatic_payment_methods: { enabled: true, allow_redirects: "never" },
+});
+```
+
+If either point applies and you can't fix it now, choose option 3 and come back later. That keeps the upgrade small.
+
+## Step 3: Ship What You Can Before Upgrading
+
+Part of this work doesn't need the new version. The stripe-node 22.6.2 types already include `allowed_payment_method_types` and `excluded_payment_method_types` for PaymentIntents and SetupIntents. You can change those calls on your current SDK, release them, and watch the results.
+
+Checkout Sessions are different. `excluded_payment_method_types` is available before Endive, but [`allowed_payment_method_types` arrived with it](https://docs.stripe.com/changelog/endive/2026-09-30/remove-payment-method-types-checkout-sessions). If you need an allowed list in Checkout, change that line in the same release as the SDK.
+
+Stripe's own guidance also treats moving to dynamic payment methods and upgrading the API version as separate changes. If something goes wrong, you'll know which one caused it.
+
+## Step 4: Upgrade stripe-node
+
+The SDK needs Node.js 20 or later. Install it and state the version in code, so it shows up in review:
+
+```bash
+npm install stripe@23.4.0
+npx tsc --noEmit
+```
+
+```ts
+import Stripe from "stripe";
+
+export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
+  apiVersion: "2026-12-16.endive",
+});
+```
+
+The types accept only the version that the SDK release was built with. A later minor update will therefore ask you to change this string, which is a useful prompt to read the changelog.
+
+Next, fix subscription updates. The old string becomes an object:
+
+```diff
+ await stripe.subscriptions.update(subscriptionId, {
+-  billing_cycle_anchor: "now",
++  billing_cycle_anchor: { type: "now" },
+ });
+```
+
+Invoice previews that used a timestamp now need `{ type: "timestamp", timestamp: 1234567890 }`. Creating a subscription is unchanged and still takes a plain timestamp.
+
+The [stripe-node 23 migration guide](https://github.com/stripe/stripe-node/wiki/Migration-guide-for-v23) lists changes in the library itself. Two matter for reliability:
+
+- **Dropped connections have a new error type.** A response cut off halfway now throws `StripeConnectionError` instead of `StripeAPIError`. Check any retry code that looks at the error class. The payment may still have gone through, so retry with the same idempotency key.
+- **Webhook timestamps are checked more consistently.** `verifyHeader()` used to skip the age check unless you passed a tolerance. It now applies the default. Tests that replay old signed payloads through it will start failing. Normal `constructEvent()` calls already checked the age by default.
+
+There is a related trap. In version 23, passing `0` as the tolerance to `constructEvent()` really turns the age check off. In our check, 22.6.2 rejected an hour-old event with `0`, and 23.4.0 accepted it. If your code passes `0`, remove it so old events can't be replayed.
+
+## Step 5: Upgrade the Browser Code
+
+Stripe recommends keeping Stripe.js and your server on the same release, but says [gradual updates are safe](https://docs.stripe.com/sdks/stripejs-versioning). You can release the server first and the browser afterwards.
+
+```bash
+npm install @stripe/stripe-js@10 @stripe/react-stripe-js@8
+```
+
+If you use a script tag, the address is `https://js.stripe.com/endive/stripe.js`. Then work through these:
+
+1. Rename `paymentMethodTypes` to `allowedPaymentMethodTypes` in Elements options, or remove it.
+2. Replace the Payment Request Button with the [Express Checkout Element](https://docs.stripe.com/elements/express-checkout-element/migration).
+3. If you use Elements with Checkout Sessions, connect your pay button to `canConfirm`. It now turns `false` while an update is in progress.
+4. In the same setup, supply any billing field you set to `never`.
+
+## Step 6: Move Webhooks Last
+
+Upgrading the SDK doesn't change the payloads Stripe sends to an existing webhook endpoint. Stripe's [webhook versioning guide](https://docs.stripe.com/webhooks/versioning) describes a switch that loses no events:
+
+1. Create a second endpoint on the new API version, with the same events and a marker in its URL, such as `?version=endive`. Keep it disabled.
+2. Deploy code that ignores the marked events and returns 200. Then enable the endpoint.
+3. Deploy code that processes the marked events and returns 400 for the old ones. Stripe retries those, so they are still available if you go back.
+4. When the new endpoint is healthy, disable the old one.
+
+Each endpoint has its own signing secret, so choose the secret based on the marker. Your handler should also ignore events it has already processed, because both endpoints are active for a while.
+
+Another route is thin events, whose payloads don't change between API versions. That is a bigger change, so treat it as its own project.
+
+## How to Test the Upgrade
+
+Use a Stripe sandbox and cover the paths that earn money:
+
+- One payment through each flow: Checkout, Payment Element, and any server-side confirmation.
+- Each currency you sell in. Compare the methods offered before and after.
+- A card that needs 3D Secure, a declined card, and one delayed method if you enabled any.
+- A subscription created, upgraded, moved to a new billing date, and renewed. Stripe's test clocks let you skip ahead.
+- A webhook sent to both endpoints, checking that the order is fulfilled once.
+
+After release, watch for the error code `payment_method_types_no_longer_supported`. It points directly at a call you missed. Also compare checkout completion with the previous week, since a missing payment method produces no error at all.
+
+## Rollback Plan
+
+Keep the server, browser and webhook changes in separate releases so each can be undone alone.
+
+- **Server:** revert the commit and lockfile together. SDK 22 goes back to sending the Dahlia version. Restore the string form of `billing_cycle_anchor` and the old Checkout parameter in the same revert.
+- **Browser:** go back to the previous `@stripe/stripe-js` major version or script address. Stripe continues to support older releases.
+- **Webhooks:** return to processing the old endpoint and disable the new one. This works only while the old endpoint still exists, so don't delete it in the first days.
+
+Changes made to PaymentIntents and SetupIntents in Step 3 can stay, because they work on both versions.
+
+## When to Get Help
+
+One Checkout page and one webhook handler is a manageable job for a single engineer. Allow more time if you use Connect, confirm payments on your server, or have several services sharing one Stripe account. Bring in someone experienced if nobody can say which event grants a customer access, because that gap causes more damage than the upgrade itself.
+
+## Frequently Asked Questions
+
+### Will my Stripe integration break if I don't upgrade to Endive?
+
+Not because of these changes. They apply to requests made with an Endive API version and to pages that load Stripe.js Endive. The usual way to switch by accident is a major SDK update, because each stripe-node release sends the API version it was built with.
+
+### What replaces payment_method_types in Stripe Endive?
+
+Leave it out to use dynamic payment methods, which you manage in the Stripe Dashboard. To restrict a single payment, send `excluded_payment_method_types` or `allowed_payment_method_types` instead. The allowed list drops incompatible methods silently instead of returning an error.
+
+### Do I have to change payment_method_types on subscriptions and Payment Links?
+
+Not for this upgrade. The stripe-node 23.4.0 types still accept `payment_settings.payment_method_types` on subscriptions and invoices, and `payment_method_types` on Payment Links. The removal covers Checkout Sessions, PaymentIntents, SetupIntents and the matching Elements option.
+
+## Related Reading
+
+- [You added an idempotency key. It still charged twice.](/blog/idempotency-key-race-condition)
+- [Your transaction rolled back. The charge didn't.](/blog/api-call-inside-database-transaction)
+- [Node.js 26 is now LTS: a SaaS production upgrade plan](/blog/nodejs-26-saas-production-upgrade)
+
+## Next Step
+
+Run the search in Step 1 today, even if the upgrade waits until January. It tells you whether an ordinary dependency update could stop your checkout. If payments, webhooks and access rules are spread across code nobody fully owns, bring that list of calls and your webhook handlers to a [production readiness upgrade](/services/production-readiness-upgrade).
