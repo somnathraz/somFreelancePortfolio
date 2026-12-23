@@ -4,6 +4,10 @@ import fs from "fs";
 import path from "path";
 import { allowChatMessage } from "@/lib/chat-limit";
 
+const MAX_USER_CHARS = 1000;
+// Replies come back from the browser as history, so trim long ones instead of rejecting the chat.
+const MAX_REPLY_CHARS = 4000;
+
 // Load content files at module level (server-side only, cached between requests)
 function loadContentFiles() {
   const contentDir = path.join(process.cwd(), "src/content/assistant");
@@ -102,7 +106,7 @@ export async function POST(req: NextRequest) {
       if (!["user", "model"].includes(m.role)) {
         return NextResponse.json({ error: "Invalid role." }, { status: 400 });
       }
-      if (m.content.length > 1000) {
+      if (m.role === "user" && m.content.length > MAX_USER_CHARS) {
         return NextResponse.json({ error: "Message too long." }, { status: 400 });
       }
     }
@@ -175,7 +179,7 @@ export async function POST(req: NextRequest) {
     // Filter out leading model messages — Gemini requires the first history entry to be role 'user'
     const allHistory = recentMessages.slice(0, -1).map((m: { role: string; content: string }) => ({
       role: m.role as "user" | "model",
-      parts: [{ text: m.content }],
+      parts: [{ text: m.content.slice(0, MAX_REPLY_CHARS) }],
     }));
 
     // Drop any model messages at the start of history (e.g. the client-side welcome message)

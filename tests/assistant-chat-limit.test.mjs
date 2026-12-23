@@ -8,9 +8,11 @@ import { NextRequest } from 'next/server.js';
 import './helpers/app-modules.mjs';
 
 let geminiCalls = 0;
-mock.method(globalThis, 'fetch', async (url) => {
+let lastPrompt = null;
+mock.method(globalThis, 'fetch', async (url, init) => {
     assert.match(String(url), /^https:\/\/generativelanguage\.googleapis\.com\//);
     geminiCalls += 1;
+    lastPrompt = JSON.parse(init.body).contents;
     return Response.json({
         candidates: [{ content: { role: 'model', parts: [{ text: 'Hello' }] }, finishReason: 'STOP' }],
     });
@@ -69,4 +71,29 @@ test('invalid requests do not use up the allowance', async () => {
         assert.equal((await chat(undefined, { messages: [] })).status, 400);
     }
     assert.equal((await chat()).status, 200);
+});
+
+const afterReply = (reply) => ({
+    messages: [
+        { role: 'user', content: 'What do you build?' },
+        { role: 'model', content: reply },
+        { role: 'user', content: 'Tell me more' },
+    ],
+});
+
+test('a long AI reply does not break the rest of the chat', async () => {
+    const reply = 'a'.repeat(3000);
+    assert.equal((await chat(undefined, afterReply(reply))).status, 200);
+    assert.equal(lastPrompt[1].parts[0].text, reply);
+});
+
+test('an oversized AI reply is shortened before it is sent back to Gemini', async () => {
+    assert.equal((await chat(undefined, afterReply('a'.repeat(50000)))).status, 200);
+    assert.equal(lastPrompt[1].parts[0].text.length, 4000);
+});
+
+test('still rejects a visitor message over 1000 characters', async () => {
+    const body = { messages: [{ role: 'user', content: 'a'.repeat(1001) }] };
+    assert.equal((await chat(undefined, body)).status, 400);
+    assert.equal(geminiCalls, 0);
 });
