@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sendEnquiryNotification } from "@/lib/email";
+import { saveLead, setLeadStatus } from "@/lib/leads";
 
 const MVP_STAGES = new Set([
   "Idea / validating",
@@ -49,18 +50,41 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Invalid stage selection." }, { status: 400 });
     }
 
-    await sendEnquiryNotification({
+    const leadId = await saveLead({
+      type: "enquiry",
       name,
       contact,
-      building,
-      stage,
-      budget,
-      launchDate: launchDate || "Not specified",
-      source,
-      supportNeeded,
-      engagement,
-      timezone,
+      summary: `${stage} · ${budget}`,
+      details: {
+        Project: building,
+        Stage: stage,
+        Budget: budget,
+        "Launch date": launchDate,
+        "Support needed": supportNeeded,
+        Engagement: engagement,
+        Timezone: timezone,
+        Source: source,
+      },
     });
+
+    try {
+      await sendEnquiryNotification({
+        name,
+        contact,
+        building,
+        stage,
+        budget,
+        launchDate: launchDate || "Not specified",
+        source,
+        supportNeeded,
+        engagement,
+        timezone,
+      });
+    } catch (emailError) {
+      await setLeadStatus(leadId, "email_failed");
+      throw emailError;
+    }
+    await setLeadStatus(leadId, "email_sent");
 
     return NextResponse.json({ success: true });
   } catch (error) {
