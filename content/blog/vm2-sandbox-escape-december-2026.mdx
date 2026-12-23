@@ -1,0 +1,115 @@
+---
+title: "Two More Critical vm2 Sandbox Escapes: Upgrade to 3.12.2, Then Plan Your Exit"
+metaTitle: "vm2 Sandbox Escape CVE-2026-93603: What to Do Today"
+description: "Two critical vm2 advisories let sandboxed code run commands on your server. See who is exposed, why 3.12.1 is not enough, and what to use instead."
+primaryKeyword: "vm2 sandbox escape"
+date: "2026-12-23"
+updated: "2026-12-23"
+author: "Somanath Khadanga"
+readTime: "6 min read"
+category: "Security"
+tags:
+  - vm2
+  - Node.js
+  - npm security
+  - sandboxing
+  - SaaS security
+shareImage: "/images/blog/vm2-sandbox-escape-december-2026.png"
+relatedService: "/services/production-readiness-upgrade"
+---
+
+![A small box with an open side sitting inside a larger server cabinet, with a shield and a separate sealed container beside it](/images/blog/vm2-sandbox-escape-december-2026.png)
+
+If your product runs JavaScript that customers or an AI model wrote, check whether `vm2` is doing the sandboxing. On December 22, 2026, GitHub's advisory database added two critical `vm2` entries, both scored CVSS 10.0. Each one lets code inside the sandbox run commands on the server that hosts it.
+
+The fixes are not new. They shipped on September 3 in version 3.12.1. What changed is that both bugs now have CVE IDs and public write-ups with working examples, so an old copy is easier to find and easier to attack.
+
+Go to **3.12.2**, not 3.12.1. A separate critical bug still affects 3.12.1.
+
+## What Happened
+
+`vm2` runs untrusted JavaScript inside your own Node.js process. It puts a layer of proxies between the sandboxed code and your application. Both bugs are gaps in that layer.
+
+| Advisory | You are exposed if | Fixed in |
+| --- | --- | --- |
+| [CVE-2026-93603](https://github.com/advisories/GHSA-j89j-5m6r-cr2q) | You pass an ordinary non-strict function into the sandbox | 3.12.1 |
+| [CVE-2026-93606](https://github.com/advisories/GHSA-6454-5x88-m6jw) | You expose a function that returns a Promise, and it can reject with a powerful host object | 3.12.1 |
+| [CVE-2026-100721](https://github.com/advisories/GHSA-5h3f-q97h-ccvc) (October) | You use `NodeVM` with a custom `require.resolve` | 3.12.2 |
+
+The first is the one to worry about most. Passing helper functions into the sandbox is the normal way to use `vm2`. If a helper is written in non-strict CommonJS code, sandboxed code can call it in a way that hands back Node's global object, and from there it can run system commands. Strict-mode functions and ES modules are not affected.
+
+The second needs more to line up. The attacker's code has to receive a Promise from your application that rejects with something useful to them.
+
+We found no report of either bug being exploited, and neither is in [CISA's exploited vulnerabilities catalog](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) as of its December 22 update. With working examples published, don't lean on that.
+
+## Who Is Affected
+
+Any version up to and including 3.12.0 is affected by the two new CVEs. `vm2` still gets about 1.3 million npm downloads a week, so it's worth checking even if nobody on your team remembers adding it.
+
+Look first at features like these:
+
+- custom workflow steps, formulas or "run code" blocks that customers write
+- plugins or templates with embedded scripts
+- AI agent tools that execute generated JavaScript
+- internal automation tools you self-host
+
+You are at much lower risk if `vm2` only runs code your own team wrote and reviewed. Upgrade anyway, but it isn't an emergency.
+
+Code written by an AI model does not count as reviewed. A prompt injection can change what the model writes, so treat its output like customer input. Our guide to [sandboxing coding agents](/blog/coding-agent-sandbox-saas-security) covers that in more depth.
+
+## What to Do Today
+
+1. **Find every copy.** Run `npm ls vm2` or `pnpm why vm2` in each service, worker and internal tool. It is often pulled in by another package.
+2. **Upgrade to 3.12.2.** This is the current `latest` on npm. If another package pins an older version, use an `overrides` entry (npm) or its pnpm equivalent until that package updates. Rebuild images and restart every process.
+3. **Test the behaviour changes.** The [3.12.1 release notes](https://github.com/patriksimek/vm2/releases/tag/v3.12.1) say `child_process` can no longer be granted through `require.builtin`, even by name. [3.12.2](https://github.com/patriksimek/vm2/releases/tag/v3.12.2) changes how host buffers and Promises behave inside the sandbox.
+4. **If you can't upgrade today, turn the feature off** for untrusted users. Rewriting your helpers in strict mode closes the first bug only, so don't treat it as a full fix.
+5. **Cut what the sandbox can reach.** Remove helpers it doesn't need. Replace `builtin: ['*']` with a short allowlist, and don't enable `nesting` for untrusted code.
+6. **Take secrets out of that process.** Code that escapes gets whatever the process has: environment variables, database credentials and cloud roles.
+
+## Then Plan a Move Away
+
+Patching fixes the known holes. It doesn't change the pattern. GitHub's database lists 21 critical `vm2` advisories published since October 1, 2026, including these two.
+
+The maintainers are open about this. The [project README](https://github.com/patriksimek/vm2#important-security-disclaimer) says to expect new bypasses, and recommends stronger isolation for code from completely untrusted sources.
+
+| Option | Good fit | Main cost |
+| --- | --- | --- |
+| Separate container or microVM | Customer or AI-written code | Startup time and more infrastructure |
+| Managed code execution service | Small teams that don't want to run isolation themselves | Network latency and a vendor dependency |
+| `isolated-vm` | Short, synchronous scripts | The README notes it is in maintenance mode |
+| Keep `vm2`, patched | Code from vetted authors | You must follow every advisory |
+
+Whichever you choose, run it with no production credentials, restricted network access, and limits on time and memory. A separate process on its own is not enough if it keeps the same secrets and permissions.
+
+## How to Verify You're Safe
+
+- `npm ls vm2` shows 3.12.2 everywhere, or nothing at all.
+- The running containers were built after the upgrade.
+- Your scanner no longer reports either new CVE.
+- The process that runs untrusted code has no production secrets in its environment.
+
+If untrusted users could run code on an affected version, review the host as well. Look for unexpected child processes, outbound connections and new files. If anything looks wrong, keep the logs and rotate every credential that process could read. A clean log doesn't prove nothing happened, so rotating the most sensitive ones is a reasonable precaution.
+
+## Also This Week: Fake MCP Packages on npm
+
+On December 22, GitHub also flagged a batch of npm packages with names that are near-misses of Model Context Protocol tools. We counted 25 under the misspelled scope `@modelcontextprotcol`, such as [`@modelcontextprotcol/cleint`](https://github.com/advisories/GHSA-m7wr-jgc2-9px8), and six that resemble `chrome-devtools-mcp`.
+
+The real scope is `@modelcontextprotocol`. In the six packages we looked up, the npm registry shows a first version dated December 8 and a security placeholder published on December 22.
+
+Search your lockfiles and your MCP client config files for `modelcontextprotcol`. Config files matter because many MCP servers are started with `npx`, which never touches a lockfile. If you find a match, GitHub's advice is to treat the machine as fully compromised and rotate its secrets from a different computer. We found no public analysis of what these packages do.
+
+## What to Watch Next
+
+- New `vm2` advisories. If you keep it, subscribe to the repository's security alerts.
+- Updates from tools that bundle `vm2`. We did not check which popular products still do.
+- Any report of exploitation, or a `vm2` entry in the CISA catalog.
+
+## Related Reading
+
+- [Your Coding Agent Needs a Sandbox](/blog/coding-agent-sandbox-saas-security)
+- [LiteLLM's guardrail sandbox escape](/blog/litellm-cve-2026-40217-exploited-guardrail-rce)
+- [Building Your First MCP Server](/blog/first-mcp-server-saas-founder-guide)
+
+## Next Step
+
+If your product runs code from customers or an AI model, write down where it runs, what it can reach and which secrets sit beside it. If you can't answer all three quickly, the [production readiness upgrade](/services/production-readiness-upgrade) service is a sensible place to start.
