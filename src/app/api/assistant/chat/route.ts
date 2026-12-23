@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import fs from "fs";
 import path from "path";
+import { allowChatMessage } from "@/lib/chat-limit";
 
 // Load content files at module level (server-side only, cached between requests)
 function loadContentFiles() {
@@ -112,6 +113,14 @@ export async function POST(req: NextRequest) {
 
     if (lastMessage.role !== "user") {
       return NextResponse.json({ error: "Last message must be from user." }, { status: 400 });
+    }
+
+    const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
+    if (!allowChatMessage(ip)) {
+      return NextResponse.json(
+        { error: "You've reached the chat limit for now. Please try again later or book a call directly." },
+        { status: 429 }
+      );
     }
 
     // Fetch calendar availability context if the query is booking-related
