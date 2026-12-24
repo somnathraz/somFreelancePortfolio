@@ -1,0 +1,136 @@
+---
+title: "OpenAI Shuts Down GPT-4o and GPT-4.1 on January 14: What to Change Now"
+metaTitle: "GPT-4o and GPT-4.1 API Shutdown: Migrate by January 14"
+description: "GPT-4o, GPT-4o mini, GPT-4.1 and GPT-4.1 mini leave the OpenAI API on January 14, 2027. Find every call, avoid the reasoning trap, and test GPT-6 Luna."
+primaryKeyword: "gpt-4o api shutdown"
+date: "2026-12-24"
+updated: "2026-12-24"
+author: "Somanath Khadanga"
+readTime: "7 min read"
+category: "AI SaaS"
+tags:
+  - OpenAI API
+  - GPT-4o
+  - GPT-4.1
+  - model migration
+  - AI SaaS
+shareImage: "/images/blog/openai-gpt-4o-gpt-4-1-shutdown-january-2027.png"
+relatedService: "/services/ai-saas-development"
+---
+
+![A row of older machines being switched off while a single cable is moved across to a smaller new machine, with a calendar beside them](/images/blog/openai-gpt-4o-gpt-4-1-shutdown-january-2027.png)
+
+Three weeks from today, on **January 14, 2027**, OpenAI shuts down `gpt-4o`, `gpt-4o-mini`, `gpt-4.1` and `gpt-4.1-mini` in its API. The date is on [OpenAI's deprecations page](https://developers.openai.com/api/docs/deprecations). It was announced on October 14, and OpenAI recommends `gpt-6-luna` as the replacement for all four.
+
+These models sit in a lot of older SaaS features: ticket tagging, summaries, extraction, chat widgets. Changing the model name is the easy part. The replacement reasons by default, and the old models don't, so a one-line swap can break requests or change cost and speed. Fine-tuned versions shut down too.
+
+## What Shuts Down, and When
+
+Checked on December 24, 2026:
+
+| Date | Models | OpenAI's replacement |
+| --- | --- | --- |
+| January 6 | `tts-1`, `tts-1-hd`, `gpt-4o-mini-tts` | `gpt-realtime-2.1-mini` |
+| **January 14** | `gpt-4o`, `gpt-4o-mini`, `gpt-4.1`, `gpt-4.1-mini` | `gpt-6-luna` |
+| January 20 | Older realtime and audio models, including `gpt-realtime`, `gpt-audio`, `gpt-4o-realtime` and `gpt-4o-audio` | `gpt-realtime-2.1`, `gpt-realtime-2.1-mini` or `gpt-audio-1.5` |
+
+The January 14 row includes the dated snapshots still running, such as `gpt-4o-2024-08-06`, `gpt-4o-2024-11-20` and `gpt-4.1-2025-04-14`. Pinning a snapshot does not protect you.
+
+After shutdown, OpenAI says a model no longer accepts requests through the standard API. The page describes no automatic switch to Luna, so plan for failed calls.
+
+The text-to-speech date comes first and needs more work. OpenAI notes that its listed replacement can't run on `/v1/audio/speech`, and that the speech may not match your text word for word.
+
+## Who Is Affected
+
+You are affected if anything you run sends one of those model IDs to OpenAI's API. Three groups need extra care:
+
+- **Fine-tuned models.** They shut down with their base model. OpenAI also closed self-serve fine-tuning on December 15, and Luna doesn't support it, so you can't retrain the same way. You need prompts, examples or retrieval that reach the same quality.
+- **Predicted Outputs users.** The [remaining models that support it](https://developers.openai.com/api/docs/guides/predicted-outputs) are these four. Remove `prediction` when you move, and re-measure latency.
+- **Azure customers.** Microsoft sets its own dates. Its [retirement schedule](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule) currently shows April 14, 2027 for most of these models, but January 14 for `gpt-4o` version `2024-05-13`. Check the row for your exact version and deployment type.
+
+## The Trap: Luna Reasons by Default
+
+GPT-4o and GPT-4.1 answer without a reasoning step. [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) defaults to `medium` reasoning effort. If you change only the model name, OpenAI's [migration quickstart](https://developers.openai.com/api/docs/guides/latest-model/gpt-6-astra#migration-quickstart) points to several problems:
+
+- **Sampling settings.** With reasoning on, you must remove `temperature`, `top_p` and `top_logprobs`, plus `logprobs` in Chat Completions.
+- **Function calling.** In Chat Completions, Luna supports it only with `reasoning_effort` set to `none`. For tools plus reasoning, use the Responses API.
+- **Token limits.** Reasoning tokens count toward the output limit. A tight limit can run out before any visible text appears. In Chat Completions, `max_tokens` is deprecated and some reasoning models reject it, so use `max_completion_tokens`.
+
+The closest match to your current behaviour is therefore Luna with reasoning set to `none`:
+
+```ts
+const res = await openai.chat.completions.create({
+  model: process.env.TICKET_TAGGER_MODEL ?? "gpt-6-luna",
+  reasoning_effort: "none", // omit this and you get "medium"
+  max_completion_tokens: 500,
+  messages,
+  tools,
+});
+```
+
+This is an illustrative example based on OpenAI's docs. We did not run it against the API. Treat `none` as a starting point: if quality drops, try `low` and make the parameter changes above.
+
+## What It Costs
+
+List prices per million tokens at Standard processing, from [OpenAI's pricing page](https://developers.openai.com/api/docs/pricing):
+
+| Model | Input | Output |
+| --- | --- | --- |
+| `gpt-4o` | $2.50 | $10.00 |
+| `gpt-4.1` | $2.00 | $8.00 |
+| `gpt-4.1-mini` | $0.40 | $1.60 |
+| `gpt-4o-mini` | $0.15 | $0.60 |
+| `gpt-6-luna` | $0.10 | $0.50 |
+
+Luna is cheaper per token than all four, but two things can narrow the gap: reasoning tokens are billed as output, and cache writes cost 1.25 times the input rate. Prompts above 272,000 input tokens also pay higher rates, which matters if you chose GPT-4.1 for its long context.
+
+Don't assume Luna suits every `gpt-4o` or `gpt-4.1` workload. OpenAI describes it as a model for focused, high-volume tasks. For work that needs more judgement, test a larger model as well. Our [GPT-6 routing guide](/blog/gpt-6-sol-luna-saas-model-routing) explains how to split workloads.
+
+## What to Do Today
+
+1. **Check usage.** In the OpenAI dashboard, look at the last 30 days by model. Include monthly jobs that may not have run yet.
+2. **Search code and config.** This also catches fine-tuned IDs, which start with `ft:`.
+
+   ```bash
+   git grep -nE "gpt-4o|gpt-4\.1|tts-1"
+   ```
+
+3. **Search stored values.** Look in environment variables, tenant settings, feature flags, saved prompts, eval graders and gateway defaults.
+4. **Save a baseline now.** Keep real inputs, outputs, latency and token usage for each feature. You can't collect them from the old model after January 14.
+5. **Move the model ID into config,** one setting per workload, so you can switch or roll back without a code change.
+6. **Test Luna at `none`, then `low`.** Compare quality, latency and cost per successful task, including retries.
+7. **Roll out in stages.** Aim to finish by about January 8, so there is time to fix what you missed. The old model is your rollback only until the shutdown.
+
+If you have a holiday code freeze, do steps 1 to 4 before it starts.
+
+## How to Verify You Are Safe
+
+- The usage dashboard shows no requests to the retiring IDs for a full business cycle, including weekly and monthly jobs.
+- The code search returns only comments or docs.
+- Tool calls and JSON outputs pass the same validators you use in production.
+- Alerts fire on `model_not_found` and on responses cut off by the token limit.
+- A CI check reads `shutdown_date` from the [models endpoint](https://developers.openai.com/api/reference/resources/models/methods/retrieve) for every configured model, and fails when a date is near.
+
+## Also Today: A pnpm Token Leak
+
+On December 22, pnpm published a high-severity advisory, [GHSA-288g-9q44-phgg](https://github.com/pnpm/pnpm/security/advisories/GHSA-288g-9q44-phgg). A malicious repository could put a placeholder such as `${NPM_TOKEN}` in the `userAgent` setting of `pnpm-workspace.yaml`. Running `pnpm install` there could send that secret to a registry the attacker chose, even with `--ignore-scripts`.
+
+The fix is already out: use **10.34.10** or later on pnpm 10, and **11.28.0** or later on pnpm 11. The advisory's version table doesn't list pnpm 12, although its text says 12.2.1 was affected. Release notes show the fix in 12.7.0 and a related gap closed in [12.22.0](https://github.com/pnpm/pnpm/releases/tag/v12.22.0), so use 12.22.0 or later. Check the `packageManager` field and your CI images. If an older version installed code from untrusted forks with secrets available, rotate those secrets.
+
+## What to Watch Next
+
+- **February 26:** `whisper-1` and the `gpt-4o-transcribe` family shut down.
+- **April 1:** `gpt-5.1`, `gpt-5.3-codex` and `gpt-5.4-nano` follow.
+- **Anthropic, January 22:** `claude-opus-4-5-20251101` [retires on the Claude API](https://platform.claude.com/docs/en/about-claude/model-deprecations).
+
+Dates can move. OpenAI brought its fine-tuning cutoff forward from January 6 to December 15, so check the page again in the first week of January.
+
+## Related Reading
+
+- [OpenAI Shuts Down GPT-5 and o3: A SaaS Migration Guide](/blog/openai-gpt-5-o3-retirement-migration)
+- [How to Evaluate AI Agents Before Production](/blog/how-to-evaluate-ai-agents-before-production)
+- [pnpm 12's Critical Virtual Store Advisory](/blog/pnpm-12-global-virtual-store-advisory)
+
+## Next Step
+
+Run the usage check and code search today, then list each call with its owner, whether it uses tools, and whether it is fine-tuned. If you find fine-tuned models or tool calling in core features, start those first. Our [AI SaaS development service](/services/ai-saas-development) can help with the inventory, evaluation and staged rollout.
