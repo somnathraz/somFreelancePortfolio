@@ -1,0 +1,210 @@
+---
+title: "Your Payment Code Is Correct. It Still Charges Twice."
+metaTitle: "Double Charge on Payment Retry: Why It Happens and the Fix"
+description: "A double charge on payment retry starts with a lost response, not a bad query. See the bug, who should create the idempotency key, and when to reuse it."
+primaryKeyword: "double charge on payment retry"
+date: "2026-12-24"
+updated: "2026-12-24"
+author: "Somanath Khadanga"
+readTime: "7 min read"
+category: "SaaS Architecture"
+tags:
+  - payments
+  - idempotency
+  - API retries
+  - system design
+  - interview traps
+shareImage: "/images/blog/double-charge-on-payment-retry.png"
+relatedService: "/services/production-readiness-upgrade"
+faq:
+  - question: "Should the client or the server create the idempotency key?"
+    answer: "The client, once per payment, before the first attempt. If the server creates the key when a request arrives, a retry gets a new key and looks like a new payment."
+  - question: "When should a payment use a new idempotency key?"
+    answer: "When it is a new payment attempt and you know how the old one ended, for example after a clear decline. If the old attempt timed out, keep the same key, because the first charge may have gone through."
+---
+
+![Diagram of a payment retry: the app sends a key, the server charges once, the reply is lost, and the retry gets the saved result](/images/blog/double-charge-on-payment-retry.png)
+
+A customer pays ₹2,000. Your server charges the card, saves the payment and sends back a success. The phone loses signal before the reply arrives. The app shows an error and tries again.
+
+How much did the customer pay? With the code many developers write first, ₹4,000.
+
+No query was wrong and nothing crashed. A double charge on payment retry comes from a question the server never asked: is this a new payment, or the same one again?
+
+I built this as a runnable trap in the [interview-traps repo](https://github.com/somnathraz/interview-traps/tree/main/systems/payments/01-double-charge), and there is a lesson version on the [trap page](https://somanathkhadanga.com/labs/traps/payments-double-charge). This post covers why it happens, the fix, and the half of the fix that lives in the client.
+
+## Charge, save, respond
+
+Here is the broken endpoint, shortened from `bug.ts`:
+
+```ts
+const charge = await bank.charge(orderId, amount);
+
+await db.query(
+  `INSERT INTO payments (order_id, amount, status, charge_id)
+   VALUES ($1, $2, 'succeeded', $3)`,
+  [orderId, amount, charge.id],
+);
+
+return `PAID ${charge.id}`;
+```
+
+Every line does its job. The repo's first proof test sends 50 payments with a working network, and the bank sees exactly 50 charges. That is why this ships: in most tests, the reply always arrives.
+
+Now lose the reply. The app sees a failed request, so it sends `POST /pay` again. The server sees an order and an amount, which is all a new payment has too. It charges again and saves a second row.
+
+In the repo's scenario, 50 customers pay ₹2,000 each at the same time. Every fifth customer loses the first reply, and the app retries once. The run prints:
+
+```text
+10 of 50 apps retried after a lost response.
+10 customers were charged twice: ₹20,000 taken that nobody owed.
+```
+
+**What is real and what is staged:** the database is real Postgres. The bank is an in-process stand-in that keeps a ledger of charges, and the lost replies are chosen by the script. So 10 of 50 is not a failure rate to expect. The part that carries over is that every retry became a second charge.
+
+The app in this scenario even sends an `Idempotency-Key` header. The broken server never reads it.
+
+## A timeout is not a "no"
+
+From the client's side, three different failures look the same:
+
+1. The request never reached the server. Nothing was charged.
+2. The server is still working. The charge may be about to happen.
+3. The charge went through and only the reply was lost.
+
+A timeout tells you that no answer came. It does not tell you which of the three happened.
+
+HTTP itself is careful about this. [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2) says a client should not automatically retry a request whose method is not idempotent, unless it knows the request is safe to repeat or can tell that the first one was never applied. `POST` is not on its list of idempotent methods.
+
+Turning off retries does not solve it either. The customer sees an error and taps Pay again. It is the same second charge, sent by a person. The payment has to be safe to repeat.
+
+## The fix on the server
+
+Give each payment a key, and let the key decide who may charge. This is the core of `fix.ts`:
+
+```ts
+const claimed = await db.query(
+  `INSERT INTO payments (idempotency_key, order_id, amount, status)
+   VALUES ($1, $2, $3, 'pending')
+   ON CONFLICT (idempotency_key) DO NOTHING RETURNING id`,
+  [key, orderId, amount],
+);
+
+if (claimed.rowCount === 0) {
+  // A retry: answer from the saved row, never charge
+  const { rows } = await db.query(
+    "SELECT status, charge_id FROM payments WHERE idempotency_key = $1",
+    [key],
+  );
+  return rows[0].status === "succeeded"
+    ? `PAID ${rows[0].charge_id}`
+    : "PROCESSING";
+}
+
+const charge = await bank.charge(orderId, amount, key);
+// then mark the row 'succeeded' and save charge.id
+```
+
+The first request inserts the row and charges. The retry finds the key taken and gets the saved answer, with the first charge's ID. With the same lost replies and the same retries, the fixed run charges every customer exactly once: ₹1,00,000 for ₹1,00,000 of orders.
+
+The order of those steps matters. If you look up the key first and save it after the charge, two overlapping requests can still both charge. That is a separate bug, covered in [You Added an Idempotency Key. It Still Charged Twice](/blog/idempotency-key-race-condition).
+
+## The half that lives in the client
+
+The server can only recognise a retry if the client sends the same key. A common mistake is to create the key inside the function that sends the request:
+
+```ts
+// Every attempt gets a new key, so every attempt is a new payment
+await fetch("/pay", {
+  method: "POST",
+  headers: { "Idempotency-Key": crypto.randomUUID() },
+  body,
+});
+```
+
+There is a header, there is a UUID, and there is no protection. Create the key once, when the customer starts the payment, and save it before the first request. This is a sketch, not code from the repo:
+
+```ts
+let attempt = await store.get(orderId);
+if (!attempt) {
+  attempt = { key: crypto.randomUUID(), amount };
+  await store.save(orderId, attempt); // saved before anything is sent
+}
+await sendPayment(orderId, attempt); // every retry reuses attempt.key
+```
+
+Saving it first covers the app being closed or the page being reloaded mid-payment. A key that lives only in memory is gone at the moment you need it.
+
+Two tabs or two devices will still make two random keys for one order. If that matters to you, let your server create one payment attempt per checkout and hand its ID to every client.
+
+## When to reuse the key and when to make a new one
+
+| What came back | What you know | Key for the next attempt |
+|---|---|---|
+| Timeout or dropped connection | Nothing yet | Same key |
+| "Still processing" (often HTTP 409) | The first attempt is running | Same key, after a wait |
+| HTTP 500 | The charge may have happened | Same key; check the payment's status |
+| Clear decline | No money moved | New key for the new attempt |
+| Success | Paid | None. Stop |
+
+A short way to remember it: an unknown result keeps its key, and only a known result earns a new one.
+
+[Stripe's error guide](https://docs.stripe.com/error-low-level) gives similar advice. It treats a 500 as an unknown outcome, and it tells you not to retry with a new key until you have worked out what happened to the first request.
+
+The decline row matters too. Stripe saves the result of a request once it has started running, [errors included](https://docs.stripe.com/api/idempotent_requests). Send the old key again after the customer switches cards, and you can get the old error back, or an error because the details changed.
+
+## "But Stripe already handles this"
+
+It handles one of the two hops. A payment usually travels from the app to your server, then from your server to the processor.
+
+Stripe's SDKs can create keys and retry for you, which protects the second hop inside a single SDK call. If the app calls *your* endpoint twice, your server makes two SDK calls, and by default those are two separate payments. Stripe's guide says the same: if you retry across separate SDK calls or restarts, create and save your own key.
+
+So pass the client's key, or an ID stored with it, all the way through. Your database stops most repeats, and the processor stops any that slip past.
+
+Processor keys also expire. Stripe can remove API v1 keys once they are at least 24 hours old, and a reused key then counts as a new request. A background job that retries a two-day-old payment should look up its status, not send it again.
+
+## What this version leaves out
+
+The repo example is kept small. A real endpoint also needs:
+
+- **Declines and errors.** If the bank call throws, the example leaves the row `pending`. Save the final result, and have a job check old `pending` rows with the processor.
+- **A changed amount.** If a known key arrives with different details, reject it. The [IETF draft for the Idempotency-Key header](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/) suggests HTTP 422. It is still a draft, not a finished standard.
+- **Key ownership.** Scope keys to the signed-in customer, so nobody can read another person's result by sending their key.
+
+"One payment per order" with a unique order ID looks simpler. It does stop this bug, but it gets in the way of deposits, part payments and a fresh try after a declined card.
+
+## The rule
+
+**A lost reply looks exactly like a failed payment, so plan for the retry.** The client makes one key per payment and keeps it until the result is known. The server claims that key before it charges.
+
+To check your own code:
+
+1. Find where the key is created. If that line runs again on a retry, you have this bug.
+2. Follow the key from the app to the processor. Note any hop where it is dropped.
+3. Write a test where the charge succeeds and the reply is thrown away, then retry.
+4. Count charges at the fake bank, not success messages in the app.
+5. Search your payments for the same customer, order and amount within a few minutes.
+
+One endpoint and one client is a fix a developer who knows the code can usually make alone. Get a second reviewer if mobile apps, webhooks and background jobs can all start a charge.
+
+## Frequently Asked Questions
+
+### Should the client or the server create the idempotency key?
+
+The client, once per payment, before the first attempt. If the server creates the key when a request arrives, a retry gets a new key and looks like a new payment.
+
+### When should a payment use a new idempotency key?
+
+When it is a new payment attempt and you know how the old one ended, for example after a clear decline. If the old attempt timed out, keep the same key, because the first charge may have gone through.
+
+## Related Reading
+
+- [You Added an Idempotency Key. It Still Charged Twice.](/blog/idempotency-key-race-condition)
+- [Your Transaction Rolled Back. The Charge Didn't.](/blog/api-call-inside-database-transaction)
+- [The Double-Booked Seat: Fixing a Booking Race Condition in Postgres](/blog/double-booked-seat-booking-race-condition)
+
+## Next Step
+
+Run it yourself: clone the [interview-traps repo](https://github.com/somnathraz/interview-traps), then run `npm run payments:bug -- double-charge` and the matching `payments:fix`.
+
+If customers report being charged twice and your logs show nothing wrong, that is the kind of problem my [production readiness upgrade](/services/production-readiness-upgrade) covers. Bring the payment endpoint, the client code that sends it, and one order that was charged twice.
