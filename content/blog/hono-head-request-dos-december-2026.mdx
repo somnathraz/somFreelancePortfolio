@@ -1,0 +1,132 @@
+---
+title: "Hono's HEAD Request DoS: Patch Streaming Routes to 4.13.28 or 5.0.5 Today"
+metaTitle: "Hono HEAD Request DoS: Patch to 4.13.28 or 5.0.5"
+description: "A high-severity Hono vulnerability lets HEAD requests leave streaming handlers running until the server fails. See who is exposed, how to patch and verify."
+primaryKeyword: "Hono vulnerability"
+date: "2026-12-25"
+updated: "2026-12-25"
+author: "Somanath Khadanga"
+readTime: "6 min read"
+category: "Security"
+tags:
+  - Hono
+  - Node.js
+  - server-sent events
+  - denial of service
+  - SaaS security
+shareImage: "/images/blog/hono-head-request-dos-december-2026.png"
+relatedService: "/services/production-readiness-upgrade"
+---
+
+![Calm illustration of a server cabinet with taps left running, one being closed, beside a small shield](/images/blog/hono-head-request-dos-december-2026.png)
+
+If your API runs on Hono and streams anything (AI chat replies, progress updates, live notifications), check its version today. On December 22, 2026, the maintainers published [a high-severity advisory, GHSA-mw99-gmf7-9h45](https://github.com/honojs/hono/security/advisories/GHSA-mw99-gmf7-9h45), for a Hono vulnerability that needs no login and no unusual payload. A client sends ordinary `HEAD` requests to a streaming `GET` route, and each one can leave a handler running on your server.
+
+The fix is a patch release: **4.13.28** on version 4, or **5.0.5** on version 5. There is one trap. `npm install hono@latest` now installs version 5, which has breaking changes, so a hurried upgrade can turn a small fix into a migration.
+
+## What Happened
+
+HTTP has a `HEAD` method that asks for a response's headers without its body. Hono answers it by running your `GET` handler and dropping the body. Before the fix, it dropped the body without cancelling it.
+
+For a normal JSON route that makes no difference. For a streaming route it does. The stream was never told that nobody was reading, so `stream.onAbort()` was not called, and the timers, listeners and upstream connections the handler had opened stayed open. The advisory says enough of these requests can make a server run out of memory or stop answering.
+
+The advisory scores it 7.5 out of 10. The impact is on availability only: it does not describe data exposure or code execution.
+
+| Your version | Affected | Upgrade to |
+| --- | --- | --- |
+| Hono 4 and older | Everything below 4.13.28 | 4.13.28 |
+| Hono 5 | 5.0.0 to 5.0.4 | 5.0.5 |
+
+**Your scanner may not show it yet.** When this was checked on December 25, the advisory was on Hono's own repository but had no CVE ID and was not in GitHub's global advisory database. Check the version number yourself instead of waiting for an alert. No report of exploitation was found, and it was not in CISA's exploited vulnerabilities catalog.
+
+## Who Is Affected
+
+You are exposed when both of these are true:
+
+1. You run an affected version of Hono.
+2. At least one `GET` route returns a streaming response: `streamSSE()`, `stream()`, `streamText()`, or a `Response` built from a `ReadableStream`.
+
+How bad it gets depends on what the handler does:
+
+- **Worst case:** handlers that loop until the client disconnects. Live notification feeds and dashboards are often written this way, and with no abort signal the loop has no reason to end.
+- **Costly case:** handlers that pass through an upstream stream, such as an AI model's reply. An abandoned stream can hold that connection open. Whether it also keeps using paid tokens depends on your code and provider, and the advisory doesn't cover it.
+
+Routes that stream only in response to `POST` are outside this advisory, because Hono maps `HEAD` to `GET` handlers. If your chat endpoint uses `POST`, check for a separate `GET` route that resumes the stream.
+
+**Hono as a transitive dependency.** Hono had [about 129 million npm downloads](https://api.npmjs.org/downloads/point/2026-12-17:2026-12-23/hono) from December 17 to 23, and many of those installs come through other packages. The MCP TypeScript SDK (`@modelcontextprotocol/sdk` 1.32.3), for example, lists `hono` as a dependency, though in that version only its example files create a Hono app. Having the package in your tree does not mean you are exposed: the bug needs a Hono app serving a streaming `GET` route. Update those copies too, but patch the services that define Hono routes first.
+
+## What to Do Today
+
+1. **Find every copy.** In each service, run `npm ls hono --all`, or `pnpm why hono`.
+
+2. **List your streaming GET routes.** This search will miss streams built in shared helpers:
+
+   ```bash
+   git grep -nE "streamSSE|streamText|stream\(|ReadableStream|text/event-stream" -- '*.ts' '*.tsx' '*.js'
+   ```
+
+3. **Upgrade inside your current major version.**
+
+   ```bash
+   # Hono 4
+   npm install hono@4.13.28
+
+   # Hono 5
+   npm install hono@5.0.5
+   ```
+
+   Leave the move from 4 to 5 for another day. Version 5 is ESM only, needs Node.js 22.12 or later, and moves the runtime adapters into separate packages, according to the [migration guide](https://github.com/honojs/hono/blob/main/docs/MIGRATION.md).
+
+4. **Deploy and restart every process.** A running server keeps the old code in memory, along with any handlers already stuck. The restart clears both.
+
+5. **If you can't deploy the upgrade today, refuse HEAD on streaming routes.** The advisory lists no workaround, and it notes that writing your own `HEAD` handler doesn't help, because Hono doesn't run it for such a route. Stop the request earlier instead: block `HEAD` for those paths at your proxy or CDN, or in middleware registered before the route:
+
+   ```ts
+   app.use("/events", async (c, next) => {
+     if (c.req.raw.method === "HEAD") {
+       return c.body(null, 405, { Allow: "GET" });
+     }
+     await next();
+   });
+   ```
+
+   Check first that no uptime monitor relies on `HEAD` for those paths. Treat this as a stopgap and still upgrade.
+
+## How to Verify You Are Safe
+
+- **Version:** `npm ls hono --all` shows no 4.x copy below 4.13.28 and no 5.x copy below 5.0.5. Check the deployed image or build output as well as the repository.
+- **Behaviour:** in staging, log a line when a streaming handler starts and another inside `stream.onAbort()`. Then send one request with `curl -I https://staging.example.com/events`. On a fixed version, the abort line should follow the start line. On an affected version, the start line appears and the abort line never does. If you added the 405 block, neither appears.
+- **Production signals:** look for memory or open connections that climb steadily between restarts, and search access logs for `HEAD` requests to streaming paths. A steady flood from a few addresses deserves a closer look.
+
+If you don't track memory and open connections per service yet, our guide to [minimum viable observability](/blog/minimum-viable-observability-saas) covers a small starting set.
+
+## Other Fixes in the Same Release
+
+Both versions also include [two medium-severity fixes](https://github.com/honojs/hono/releases/tag/v4.13.28):
+
+- `validator('json')` and `validator('form')` could take a long time on a crafted `Content-Type` header. This came in with 4.13.27 and 5.0.3, so teams that patched promptly last week are the ones who have it.
+- `renderToReadableStream()` from `hono/jsx/dom/server` could render an untrusted string without escaping it, when that string came from a Promise passed as the root.
+
+If you are on 4.13.26 or older, the upgrade also brings in the December 14 fixes for several routing bugs that could let a request skip middleware. If your login check is Hono middleware, that is a second reason not to wait.
+
+## Also This Week: Claude Opus 4.5's Replacement Changed
+
+Claude Opus 4.5 still [retires on January 22, 2027](https://platform.claude.com/docs/en/about-claude/model-deprecations) on the Claude API. What changed is the advice on where to go. Anthropic's page now says to move to `claude-opus-5-6`, with `claude-opus-5-5` for organizations that can't meet the newer model's data retention requirement.
+
+That condition matters if you promised customers zero data retention. [Opus 5.6 requires 30-day retention](https://platform.claude.com/docs/en/models/opus-5-6/whats-new-opus-5-6#data-retention) unless your organization is eligible to use it without, and a Claude API request that doesn't meet the requirement returns a 400 error. Opus 5.5 has no such requirement. Settle that question before you change the model ID. Our [Claude retirement guide](/blog/claude-sonnet-4-5-retirement-migration) covers finding every call and the request settings that newer models reject.
+
+## What to Watch Next
+
+- A CVE ID and an entry in GitHub's global database, which is when more scanners should start flagging the issue.
+- Packages that pin an exact older Hono version. Those copies need an override until the maintainer updates.
+- Any report of real-world abuse.
+
+## Related Reading
+
+- [ws and Socket.IO DoS Fixes: Patch Your WebSocket Servers This Week](/blog/ws-socketio-websocket-dos-december-2026)
+- [Node.js December 2026 Security Releases](/blog/nodejs-december-2026-security-release)
+- [Minimum Viable Observability: What Your SaaS Needs Before It Scales](/blog/minimum-viable-observability-saas)
+
+## Next Step
+
+For one Hono service, this is a version bump, a restart and a single `curl -I`. It takes more care when several services stream, when copies are pinned deep in the dependency tree, or when nobody can say which routes hold connections open. The [production readiness upgrade](/services/production-readiness-upgrade) covers that kind of review. Bring the `npm ls hono --all` output and your list of streaming routes.
