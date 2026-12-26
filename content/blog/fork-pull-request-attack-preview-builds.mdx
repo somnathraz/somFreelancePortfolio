@@ -1,0 +1,112 @@
+---
+title: "Fork Pull Requests Are Running Attacker Code in CI: Check Vercel, Netlify and Actions Today"
+metaTitle: "Fork Pull Request Attack: Check Your Preview Builds"
+description: "A fork pull request attack ran code in Vercel, Netlify and GitHub Actions builds without a merge. Who is exposed, which settings to check and what to rotate."
+primaryKeyword: "fork pull request attack"
+date: "2026-12-26"
+updated: "2026-12-26"
+author: "Somanath Khadanga"
+readTime: "6 min read"
+category: "Security"
+tags:
+  - GitHub Actions security
+  - Vercel preview deployments
+  - CI/CD secrets
+  - software supply chain
+shareImage: "/images/blog/fork-pull-request-attack-preview-builds.png"
+relatedService: "/services/production-readiness-upgrade"
+---
+
+![A branching git line running into a build machine, with a key in front of a closed green gate and a checklist on a clipboard](/images/blog/fork-pull-request-attack-preview-builds.png)
+
+On December 18 and 19, 2026, one GitHub account opened 20 pull requests against 11 open source projects. None was merged. SafeDep reports that the attacker's code [ran in nine of them anyway](https://safedep.io/blog/fork-pull-request-secret-theft-gemini-cli-supabase), because their automation builds every pull request. Gemini CLI, Supabase, tRPC, Excalidraw, MUI and Chakra UI are on the list.
+
+On December 20 a second account [did it again](https://safedep.io/blog/fork-pull-request-attack-returns-trpc-chakra-ui-genesis), with 14 pull requests against 11 projects. SafeDep can't confirm that the same person runs both accounts.
+
+If you have a public repository connected to Vercel, Netlify or GitHub Actions, this is a settings check you can finish today.
+
+## What Happened
+
+The attacker didn't exploit a software bug. Each pull request changed a command that the project already runs automatically, such as a build script, a `postinstall` hook or the build command in `vercel.json`. The new command collected secrets, encrypted them and sent them out.
+
+There were two ways in:
+
+- **Preview builds.** Vercel or Netlify built the fork's code. Seven projects were hit this way in the first run, and [StepSecurity's timeline](https://www.stepsecurity.io/blog/massimotest2028-pull-request-ci-attack) shows the previews failing 11 to 40 seconds after each pull request opened.
+- **GitHub Actions `workflow_run` jobs.** In Gemini CLI and Genesis, a trusted follow-up workflow checked out the fork's code and ran it in a job that held secrets.
+
+**What is confirmed:** the Gemini CLI job ran the script with the project's Gemini API key present, then published the encrypted result as a public artifact. SafeDep also reports that the Genesis job exposed details of a private repository.
+
+**What is not confirmed:** whether the preview builds gave up any real secrets. The uploads were encrypted with the attacker's own keys. The nodejs.org team told SafeDep that its previews held no secrets. For the December 20 run, no secret is confirmed stolen.
+
+## GitHub's December 2 Block Does Not Cover This
+
+Since December 2, GitHub [blocks `pull_request_target` by default](https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2) in public repositories. That is useful, and our [execution policies guide](/blog/github-actions-execution-policies-saas) covers it, but it is easy to read as "fork pull requests are handled now".
+
+They aren't. The block applies to one trigger. `workflow_run` is a different trigger, and a Vercel or Netlify preview doesn't use a GitHub workflow at all. GitHub's own [guidance](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target) says a `workflow_run` or `issue_comment` job that fetches and runs a fork's code is vulnerable in the same way.
+
+## Who Is Affected
+
+You should act if a **public** repository of yours matches any of these:
+
+- Vercel is connected and Git Fork Protection is off.
+- Netlify is connected and untrusted deploys are set to "Build without restrictions".
+- A `workflow_run`, `pull_request_target` or `issue_comment` workflow checks out pull request code, or trusts an artifact from a pull request run.
+- An AI code reviewer runs on fork pull requests with an API key and shell access. One attempt planted instructions and hooks for such a reviewer. SafeDep says that workflow failed to start.
+
+A closed-source SaaS with only private repositories has much less exposure here. Vercel, for example, [checks that the commit author has project access](https://vercel.com/docs/git) before it deploys a private GitHub repository. Remember the public repositories people forget, though: docs sites, SDKs, example apps and starter templates.
+
+## What to Do Today
+
+**1. Turn on approval for fork builds.**
+
+- **Vercel:** open the project, then Security, then Settings, and confirm [Git Fork Protection](https://vercel.com/docs/project-configuration/security-settings) is on. With it on, someone on your team must authorize a fork's deployment. SafeDep notes that Vercel started no build for svelte.dev, which had it enabled.
+- **Netlify:** check the project's [untrusted deploys policy](https://docs.netlify.com/deploy/deploy-overview#untrusted-deploys-policy). "Require approval" is the default. "Build without sensitive variables" still runs the fork's code, only without the variables marked as sensitive.
+
+Approval only helps if someone reads the change first. Look at `package.json`, `vercel.json`, `netlify.toml`, lockfiles and any new script before you click.
+
+**2. Find risky workflows.** Run this from the repository root:
+
+```bash
+grep -rnE "workflow_run|pull_request_target|issue_comment" .github/workflows
+grep -rnE "head_sha|head_repository|pull_request\.head|download-artifact" .github/workflows
+```
+
+A file that appears in both lists needs a careful read. It is dangerous if it then installs, builds or tests that code in a job with secrets. An install alone is enough, because install hooks run code.
+
+**3. Separate untrusted code from secrets.** Build and test forks under plain `pull_request`, which gets no repository secrets for forks. If a privileged job must follow, let it handle the results as data and never run them. Don't let a file from the pull request decide whether a secret-bearing step runs. Gemini CLI's workflow did, and the attacker replaced that file.
+
+**4. Shrink what previews can read.** List the variables in your Preview environment. Remove production database URLs, live payment keys and admin tokens. Marking a variable as Secret in Vercel stops people reading it back later and redacts long values from build logs. It does not hide the value from code running in a build that receives it.
+
+**5. Rotate if you were exposed.** If a fork build you don't recognise ran on or after December 18, rotate every secret that build could reach, including cloud roles and registry tokens. SafeDep also found scripts that tried to read the memory of Vercel's build agent. It has not confirmed that those reads worked.
+
+## How to Verify You Are Safe
+
+- **Look at deployments, not only pull requests.** GitHub removed the first account's pull requests, so your list may look clean. Filter Vercel or Netlify deployments from December 18 onwards for failed previews from branches you don't know. A failed build is what a successful run looked like, because the scripts exited with an error on purpose.
+- **Search build logs and artifacts** for `_env_check.cjs`, `_build_check.cjs`, `capture-secret` and `_audit_backend.py`, and for connections to `ntfy.sh` or `webhook.site`. Both are legitimate services, so treat a match as a lead, not proof.
+- **Test the gate.** Open a harmless pull request from a fork, using an account outside your team. The preview should wait for approval, and no job with secrets should start.
+
+A clean search doesn't prove that nothing ran. File names and upload hosts already changed between the first run and the second.
+
+## Also This Week: Adoptium's CI Secrets Were Printed in Public Logs
+
+On December 24, two Adoptium bot accounts pushed code that [printed CI secrets into public GitHub Actions logs](https://safedep.io/blog/adoptium-ci-secrets). Adoptium builds Eclipse Temurin, the Java distribution many teams install in CI. A Temurin 17 download link in its marketplace data was changed for about four minutes, then reverted. SafeDep found no change to the release files themselves. How the accounts were taken over is not known.
+
+If you don't use Temurin, there is nothing to install or roll back. If a job fetched Temurin 17 through the Adoptium Marketplace on December 24, check the file's signature.
+
+The lesson applies to everyone: GitHub masks a secret by matching its exact text, and the attacker printed the values as numbers, so nothing was masked. Put release and signing keys in a GitHub environment with required reviewers, so that a compromised bot can't reach them with a push.
+
+## What to Watch Next
+
+- Whether Vercel comments on the build agent memory attempts. SafeDep's report had no confirmation either way.
+- A third run with new account names and upload hosts.
+- Adoptium's findings on how its bot accounts were compromised.
+
+## Related Reading
+
+- [GitHub Actions Execution Policies: A SaaS CI Hardening Plan](/blog/github-actions-execution-policies-saas)
+- [PolinRider Is Rewriting GitHub Commits to Plant Malware](/blog/polinrider-github-repo-poisoning-check)
+- [React2STEAL: Unpatched Next.js Servers Are Leaking Secrets](/blog/react2steal-nextjs-secret-theft-check)
+
+## Next Step
+
+If you maintain a public repository, do steps 1 and 2 now, since they only need a few settings and two searches. If you can't say which secrets your preview builds receive, or a workflow mixes fork code with production credentials, write down each path from pull request to deploy first. A [production readiness review](/services/production-readiness-upgrade) can then separate those paths and set a rotation order.
