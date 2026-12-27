@@ -1,0 +1,141 @@
+---
+title: "Nodemailer's SMTP URL Flaw Can Run Commands: Who Needs 11.3.1 Today"
+metaTitle: "Nodemailer Vulnerability: Who Needs 11.3.1 Today"
+description: "A high-severity Nodemailer vulnerability lets a customer-supplied SMTP URL run commands on your server. See who is exposed, how to upgrade and how to verify."
+primaryKeyword: "Nodemailer vulnerability"
+date: "2026-12-27"
+updated: "2026-12-27"
+author: "Somanath Khadanga"
+readTime: "6 min read"
+category: "Security"
+tags:
+  - Nodemailer
+  - Node.js
+  - SMTP
+  - npm security
+  - SaaS security
+shareImage: "/images/blog/nodemailer-smtp-url-command-execution-december-2026.png"
+relatedService: "/services/production-readiness-upgrade"
+---
+
+![Calm illustration of an envelope passing through a gate beside a server cabinet, with a small shield and a settings card](/images/blog/nodemailer-smtp-url-command-execution-december-2026.png)
+
+If your product lets customers enter their own mail server, check how that setting reaches Nodemailer today. On December 26, 2026, the maintainers published [a high-severity advisory, GHSA-7pv9-32cg-2c45](https://github.com/nodemailer/nodemailer/security/advisories/GHSA-7pv9-32cg-2c45), for a Nodemailer vulnerability that turns an SMTP connection URL into a way to run programs on your server.
+
+Most apps that use Nodemailer are not exposed to it, because their SMTP settings come from their own configuration. The ones that are exposed need **11.3.1 or later**, and there is no patch for version 10 or older.
+
+## What Happened
+
+Nodemailer accepts mail settings as an options object or as a URL such as `smtp://user:pass@mail.example.com`. Before the fix, every query parameter in that URL became a transport option. That included the options that switch from SMTP to the "sendmail" transport, which starts a local program, and the ones that name the program.
+
+So a user who controls the URL could choose a command, and your app would run it with the permissions of the Node.js process the next time it sent a message. The same gap let a URL replace the outer host, or switch off protections such as `requireTLS` that your code had set.
+
+The advisory scores it 8.1 out of 10. Affected versions are 3.0.0 to 11.3.0.
+
+**Your scanner may not show it yet.** When this was checked on December 27, the advisory had no CVE ID. No report of exploitation was found.
+
+## Who Is Affected
+
+| How you call Nodemailer | Exposed to command execution? | When to upgrade |
+| --- | --- | --- |
+| Connection URL supplied by a customer or tenant | Yes, on 3.0.0 to 11.3.0 | Today |
+| Connection URL from your own environment variables | No, says the advisory | Planned upgrade |
+| Options object with separate host, port and login, no `url` | No, says the advisory | Planned upgrade |
+
+Look for "bring your own SMTP" settings, white-label email, CRM or helpdesk connectors, and admin screens where a tenant can paste a connection string. A saved URL counts too: it may have been entered months ago and is used each time a job sends mail.
+
+### A second check: recipients your users type in
+
+A separate high-severity advisory from December 22, [GHSA-ppgq-hq5v-jvjg](https://github.com/nodemailer/nodemailer/security/advisories/GHSA-ppgq-hq5v-jvjg), affects 9.0.6 to 10.6.10. A malformed address could pass a check like "ends with @company.com" while the message went to a different domain. That matters for invites, sign-up verification and reports restricted to a company domain. It is fixed in 10.6.11, and version 11 replaces the address parser altogether.
+
+## What to Do Today
+
+1. **Find every copy.** Run `npm ls nodemailer --all`, or `pnpm why nodemailer`, in each service. Mail plugins often bring their own.
+
+2. **Find where the settings come from.** Trace each match back to its source, including values read from your database:
+
+   ```bash
+   git grep -nE "createTransport|smtps?://|SMTP_URL" -- '*.ts' '*.tsx' '*.js' '*.mjs'
+   ```
+
+3. **Upgrade.** `npm update` will not cross from version 10 to 11, so ask for it by name:
+
+   ```bash
+   npm install nodemailer@11.4.0
+   ```
+
+   Version 11.3.1 has the fix. 11.4.0 followed about half an hour later and changes how settings are read, as described below. Nodemailer's [security policy](https://github.com/nodemailer/nodemailer/blob/master/SECURITY.md) says fixes go only to the latest major version, so waiting for a 10.x patch is not a plan.
+
+4. **If you can't upgrade today, stop passing the URL through.** The advisory's workaround is to parse it yourself and hand over only the host, port and login:
+
+   ```ts
+   function smtpOptions(input: string) {
+     const url = new URL(input);
+     if (!["smtp:", "smtps:"].includes(url.protocol)) {
+       throw new Error("Unsupported mail URL");
+     }
+     const secure = url.protocol === "smtps:";
+     return {
+       host: url.hostname,
+       port: Number(url.port) || (secure ? 465 : 587),
+       secure,
+       requireTLS: !secure,
+       auth: {
+         user: decodeURIComponent(url.username),
+         pass: decodeURIComponent(url.password),
+       },
+     };
+   }
+   ```
+
+   `requireTLS` makes sending fail if the server offers no encryption. Test it against the servers your customers use. Separate form fields for host, port, user and password are a better long-term design than a free-form URL.
+
+5. **Review saved URLs.** List stored connection strings that contain a `?`, and read their parameters. `sendmail`, `path` or `args` has no business in a customer's SMTP setting. If you find one, treat the server as possibly compromised: keep the logs, look for unexpected child processes, and rotate the secrets that process could read.
+
+6. **Deploy and restart** web servers and background workers. Mail is often sent from the worker, which is easy to miss.
+
+## What the Upgrade Can Break
+
+- **Node.js:** version 10 and later need [Node.js 20 or newer](https://github.com/nodemailer/nodemailer/releases/tag/v10.0.0).
+- **Malformed addresses:** version 11 rejects values that older versions guessed at, such as `john@example.com John`. If no recipient is valid, or the sender isn't, `sendMail()` fails with `EENVELOPE`. The [version 11 guide](https://nodemailer.com/guides/upgrading-to-v11) has a short script for checking saved addresses.
+- **Text settings in 11.4.0:** strings like `'false'` are now [read as false](https://github.com/nodemailer/nodemailer/releases/tag/v11.4.0). Before, any text counted as true. An old `rejectUnauthorized: 'false'` that did nothing will now turn off certificate checks, so search for it first.
+- **Port 465 in 11.4.0:** `smtp://host:465` now uses TLS from the start.
+- **Peer dependencies:** `next-auth` 4.24.15 asks for Nodemailer `^7.0.7`, so npm may refuse the new major. If your mail settings there come only from your own configuration, plan that upgrade instead of forcing it today.
+
+## How to Verify You Are Safe
+
+- **Version:** `npm ls nodemailer --all` shows no copy below 11.3.1 in any service that accepts a mail URL. Check the deployed image as well as the repository.
+- **Behaviour:** this command only creates a transport. It sends nothing and starts no program:
+
+  ```bash
+  node -e "console.log(require('nodemailer').createTransport('smtp://localhost?sendmail=true').transporter.name)"
+  ```
+
+  An affected version prints `Sendmail`. A fixed one prints `SMTP`, and 11.4.0 adds a warning that the option was refused.
+- **Domain checks:** parse the address first, then check the domain of the parsed result, never the raw string. The maintainers say this applies to every version.
+
+The upgrade doesn't remove every risk of customer-supplied mail servers. Your app still connects to a host someone else chose, so block private and internal addresses, and limit what the mail worker can reach. Our [tenant isolation blueprint](/blog/saas-tenant-isolation-authorization-blueprint) covers the wider pattern.
+
+## Also This Week: Two LiteLLM Fixes
+
+If you self-host the LiteLLM proxy, two high-severity advisories were published on December 23:
+
+- [GHSA-5vhm-jqff-fx7h](https://github.com/BerriAI/litellm/security/advisories/GHSA-5vhm-jqff-fx7h): below 1.77.5, anyone who can reach the proxy can create a working 24-hour key and spend on your models.
+- [GHSA-92r7-2f3m-h55v](https://github.com/BerriAI/litellm/security/advisories/GHSA-92r7-2f3m-h55v): a team admin could become proxy admin when models are stored in the database and team admins can add them. Fixed in 1.108.32, 1.112.8, 1.113.6 and 1.114.0.
+
+Our [LiteLLM guide](/blog/litellm-cve-2026-40217-exploited-guardrail-rce) covers the earlier, exploited bug and how to check for misuse.
+
+## What to Watch Next
+
+- A CVE ID, which is when more scanners should start flagging the Nodemailer issue.
+- Mail plugins that still pin version 10 or older.
+- Any report of real-world abuse.
+
+## Related Reading
+
+- [node-tar's 18 Security Advisories: The Fix Is a Major Upgrade](/blog/node-tar-8-security-advisories-december-2026)
+- [Your SaaS Login Is Not Tenant Isolation](/blog/saas-tenant-isolation-authorization-blueprint)
+
+## Next Step
+
+If your SMTP settings live in your own configuration, plan this upgrade for a normal week. If customers can enter a mail URL, do it today and review the saved values. The [production readiness upgrade](/services/production-readiness-upgrade) helps when nobody can say which services send mail or where their settings come from. Bring your `npm ls nodemailer --all` output and a list of the integrations customers configure themselves.
