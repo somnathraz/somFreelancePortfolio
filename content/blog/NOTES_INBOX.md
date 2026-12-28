@@ -213,3 +213,10 @@ why this topic: newest finished trap with no post; no repo commits since 2026-11
 status: used (auto-written 2026-12-21 as content/blog/fractional-cto-vs-technical-partner.mdx)
 slot: Monday (buyer post, editorial guide queue week 12, the last campaign slot; weeks 9 and 10 stay blocked on evidence)
 framing: educational; comparison table labelled qualitative; the common mistake is a general pattern, not a client story. Studio disclosed as a hands-on technical partner, not a fractional CTO service. Not legal or tax advice (stated in the post).
+
+### Fixed price vs time and materials for SaaS
+status: used (auto-written 2026-12-28 as content/blog/fixed-price-vs-time-and-materials-saas.mdx)
+slot: Monday (buyer post, chosen by the run: the 12-week queue is finished except weeks 9 and 10, which are blocked on evidence)
+framing: educational; the invoicing-app scenario and the 300/375/450-hour table are labelled illustrative. No personal or client stories. Not legal advice (stated in the post).
+sources: FAR 16.202-1 and FAR overhaul part 16 (acquisition.gov); GOV.UK Service Manual, how the discovery phase works; Studio SaaS MVP service FAQ.
+optional for the author: a real (anonymised) example of a scope change and how it was priced would make this post stronger.

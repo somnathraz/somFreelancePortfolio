@@ -1,0 +1,129 @@
+---
+title: "Fixed Price vs Time and Materials for SaaS: Who Pays When the Estimate Is Wrong"
+metaTitle: "Fixed Price vs Time and Materials for SaaS Development"
+description: "Fixed price vs time and materials for SaaS development: who carries the risk in each, when each one fits, and the contract terms that protect a founder."
+primaryKeyword: "fixed price vs time and materials"
+date: "2026-12-28"
+updated: "2026-12-28"
+author: "Somanath Khadanga"
+readTime: "6 min read"
+category: "Technical Partnership"
+tags:
+  - fixed price contract
+  - time and materials
+  - SaaS development contract
+  - founder decisions
+  - MVP scope
+shareImage: "/images/blog/fixed-price-vs-time-and-materials-saas.png"
+relatedService: "/services/saas-mvp-development"
+---
+
+![A balance scale on a desk with a sealed box marked by a price tag on one side and an hourglass with loose papers on the other, illustrating the choice between a fixed price and paying for time](/images/blog/fixed-price-vs-time-and-materials-saas.png)
+
+Two suppliers quote for the same SaaS product. One offers a single price for the whole build. The other offers an hourly rate and an estimate. The first looks safe and the second looks open-ended, so many founders pick the first without asking what the price covers.
+
+The choice between fixed price vs time and materials is really one question: **if the estimate turns out to be wrong, who pays for the difference?** Every software estimate is wrong by some amount. The contract type decides who absorbs it, and that shapes how both sides behave for the rest of the project.
+
+## What each contract type means
+
+**Fixed price** means you agree a scope and a total before work starts. If the work takes longer than expected, the supplier absorbs it. If it takes less time, the supplier keeps the difference.
+
+**Time and materials** means you pay for the hours worked at an agreed rate, plus agreed costs such as paid services. If the work takes longer, you pay more. If it takes less, you pay less.
+
+US federal purchasing rules describe the trade plainly, and the logic applies to a small software contract too. A firm-fixed-price contract places [maximum risk on the contractor](https://www.acquisition.gov/far/16.202-1), along with the strongest incentive to control costs. A time-and-materials contract gives the contractor [no positive profit incentive](https://www.acquisition.gov/far-overhaul/far-part-deviation-guide/far-overhaul-part-16) to control cost or work efficiently, so the rules require the buyer to supervise it.
+
+## The common mistake: a fixed price on a vague scope
+
+A common mistake is treating a fixed price as protection against uncertainty. It only protects you against uncertainty inside the written scope. Everything outside it is a new conversation about money.
+
+Here is an **illustrative scenario**, not a client story. A founder accepts a fixed price for "an invoicing app with payments and user accounts". In week five they ask how a customer gets a refund. The supplier says refunds were not in the scope. The founder says refunds are obviously part of payments. Both are being reasonable, and the document cannot settle it.
+
+From there, the fixed price starts working against the product:
+
+- **Every question becomes a negotiation.** Changes the product needs are treated as extras to be priced.
+- **Quality is the easiest place to save.** The price and the feature list are fixed, so tests, error handling and documentation are where a squeezed supplier can cut without anyone noticing.
+- **Learning gets expensive.** Early users will change your mind, and the contract assumes they won't.
+
+Time and materials fails differently. With no cap and no regular review, an estimate drifts a week at a time. The founder finds out about the total from an invoice.
+
+## What the buffer costs you
+
+A sensible supplier adds a buffer to a fixed price, because they are taking on the risk. These numbers are **illustrative**, chosen to show the mechanism. They are not market rates.
+
+Suppose a build is estimated at 300 hours. One supplier offers a fixed price equal to 375 hours, which is a 25% buffer. Another offers the same hourly rate on time and materials.
+
+| What the work takes | You pay, fixed price | You pay, time and materials |
+| --- | --- | --- |
+| 300 hours (estimate was right) | 375 hours' worth | 300 hours' worth |
+| 375 hours (25% over) | 375 hours' worth | 375 hours' worth |
+| 450 hours (50% over) | 375 hours' worth | 450 hours' worth |
+
+The buffer works like insurance. It is worth buying when a surprise would sink your budget. It is poor value when the scope is so unclear that the supplier must either charge a very large buffer or plan to recover the money through change requests.
+
+## Which one fits your project
+
+The federal rules offer a useful test. Firm fixed price suits work with [clearly defined functional or detailed specifications](https://www.acquisition.gov/far-overhaul/far-part-deviation-guide/far-overhaul-part-16). Time and materials is only allowed when the extent or duration of the work can't be estimated accurately at the start.
+
+Turned into questions for a founder:
+
+1. **Can you list every screen and what each user can do on it?** If yes, a fixed price is realistic. If the list keeps changing as you write it, it isn't.
+2. **Would two developers read your scope and build the same thing?** Ask two people to explain it back to you. Differences between their answers are the future disputes.
+3. **Does the work depend on something nobody has inspected?** An inherited codebase, an undocumented API or a data migration can't be priced honestly until someone has looked.
+4. **Can you review progress every week?** Time and materials needs an engaged buyer. If you can't give it an hour or two a week, you will not notice drift.
+
+As a rule of thumb: fixed price for a small, well-described first version; time and materials with a cap for repair work, integrations with unknowns, and ongoing development after launch.
+
+## The fix: buy the unclear part first
+
+You don't have to choose one model for the whole project. My recommendation for most first versions is to split it in two.
+
+**Step 1: a short, capped discovery phase.** Pay for a fixed amount of time to turn the idea into a written scope. The UK government's service manual takes the same approach for public services: understand the problem before committing to build, and [do not start building during discovery](https://www.gov.uk/service-manual/agile-delivery/how-the-discovery-phase-works). Its discoveries typically run 4 to 8 weeks. A small SaaS idea often needs far less.
+
+You should finish with a feature list, exclusions, known risks and an estimate, and you should be free to take them to another supplier.
+
+**Step 2: a fixed price for the part that is now clear.** The supplier needs a smaller buffer because there is less to guess.
+
+**Step 3: capped time and materials after launch.** Real users will reorder your roadmap. Pay for time, set a monthly ceiling, and decide priorities as you learn.
+
+## What to write down before you sign
+
+These terms matter more than the label on the contract.
+
+**For a fixed price:**
+
+- A list of what is **not** included. This prevents more arguments than the feature list does.
+- Acceptance criteria for each feature: what you will check, and how long you have to check it.
+- A change process: how a new request is priced, and that work starts only after you approve it.
+- Payments tied to working software you can open, not to dates.
+- What "done" covers beyond features, such as tests, deployment and handover notes.
+
+**For time and materials:**
+
+- A ceiling the supplier can't pass without your written approval.
+- An early warning, for example when 70% of the budget is used, with a revised estimate.
+- A weekly demo and a time breakdown by task.
+- The right to stop at short notice, paying only for work done.
+
+**For both:** code, cloud accounts and domains stay in your company's name from day one, and intellectual property is assigned to you in writing. If you are comparing suppliers across countries, [compare the same scope](/blog/saas-mvp-cost-india-vs-us) before you compare prices. Have a lawyer read the final contract; this article is not legal advice.
+
+## When you can decide this yourself
+
+If your first version fits on one page and two people read that page the same way, ask for a fixed price, check the exclusions and go.
+
+Get a second opinion when quotes for the same brief are far apart, when a supplier prices an existing codebase without opening it, or when a running project has used most of its budget with little to show. In that last case, a [technical audit](/blog/saas-technical-audit-what-it-includes) tells you what you actually have before you agree to more spending.
+
+For context, Somanath Studio offers [SaaS MVP development](/services/saas-mvp-development) at a fixed price for a defined scope, with new requests handled as separate changes. That model has the limits described above, which is why the scope comes first.
+
+## The rule to remember
+
+**Fix the price of what you can describe. Cap the price of what you can't.** If a supplier offers a firm total for something neither of you can describe yet, ask what happens when the description changes. The answer is the real contract.
+
+## Related Reading
+
+- [How much a SaaS MVP costs in 2026](/blog/saas-mvp-cost-2026)
+- [Freelancer vs agency for SaaS development](/blog/freelancer-vs-agency-saas-development)
+- [How to hire a SaaS MVP developer](/blog/how-to-hire-saas-mvp-developer)
+
+## Next Step
+
+If you are holding a quote and aren't sure what it covers, write one page with three lists: what the first version must do, what it will not do, and what you don't know yet. Then [send it over](/contact). The length of the third list usually tells you which contract to ask for.
