@@ -1,0 +1,141 @@
+---
+title: "Adminer's Login Page Can Run an Attacker's Code: Upgrade to 6.3.4 Today"
+metaTitle: "Adminer Vulnerability: Upgrade to 6.3.4 Today"
+description: "A critical Adminer vulnerability lets anyone who can open the login page run code. The Docker image is now fixed, but the 5.x tags are not. What to do today."
+primaryKeyword: "Adminer vulnerability"
+date: "2026-12-28"
+updated: "2026-12-28"
+author: "Somanath Khadanga"
+readTime: "5 min read"
+category: "Security"
+tags:
+  - Adminer
+  - Docker
+  - PostgreSQL
+  - SaaS security
+  - self-hosting
+shareImage: "/images/blog/adminer-login-page-rce-december-2026.png"
+relatedService: "/services/production-readiness-upgrade"
+---
+
+![Calm illustration of a database cylinder and a login form card beside a door left slightly open, with a small shield](/images/blog/adminer-login-page-rce-december-2026.png)
+
+Many teams start Adminer once to look at a database, then forget it is running. If one of yours can be reached from the internet, deal with it today. On December 25, 2026, the maintainer published [a critical advisory, GHSA-ppcf-545x-q33p](https://github.com/vrana/adminer/security/advisories/GHSA-ppcf-545x-q33p), for an Adminer vulnerability that lets anyone who can open the login page run code on the server. No account is needed.
+
+The fix is **6.3.4**. Early coverage said the official Docker image was still vulnerable. That has changed: `latest` now contains 6.3.4. The `5` tags do not, and containers you started earlier stay on the old version until you recreate them.
+
+## What Happened
+
+Adminer is a database admin tool in a single PHP file. Its login page connects to whichever database server the visitor names, and it does so before checking the login. By putting a special character in the database name, a visitor could add extra PostgreSQL connection settings, and one of those settings made the server load a file the visitor had just uploaded.
+
+The advisory rates it 9.8 out of 10 and covers every version up to 6.3.3. It includes a working proof of concept, so attackers have little left to work out.
+
+The code runs as the web server's user, not as root. In the Docker image, that user owns Adminer's own files. An attacker could change the login page to collect every database password typed into it, and could reach the databases on the same network.
+
+**Your scanner may not show it yet.** When this was checked on December 28, the advisory had no CVE ID. No report of real-world attacks was found.
+
+## Who Is Affected
+
+| Your setup | Status on December 28 | What to do |
+| --- | --- | --- |
+| `adminer`, `adminer:latest` or `adminer:6`, pulled before 11:48 UTC on December 27 | Old version | Pull and recreate today |
+| `adminer:5` or `adminer:5-fastcgi` | Contains 5.5.1, no fix | Move to `adminer:6.3.4` |
+| A pinned tag such as `adminer:6.3.2` | Stays on that version | Change the tag |
+| `adminer.php` copied to a web server | Affected up to 6.3.3 | Replace the file |
+
+The published attack also needs PHP's `pdo_pgsql` driver, an outbound connection from the server to the attacker, a temporary folder that allows programs to run, and OpenSSL 3.x with engine support. The official image installs that driver even if you only use MySQL, so don't rule yourself out because you don't run Postgres.
+
+## What to Do Today
+
+1. **Find every copy.** On each Docker host, and in your repositories:
+
+   ```bash
+   docker ps -a --format '{{.Names}}\t{{.Image}}\t{{.Ports}}' | grep -i adminer
+   git grep -niE "adminer" -- '*.yml' '*.yaml' '*Dockerfile*'
+   ```
+
+   On ordinary web servers, look for PHP files with "adminer" in the name. People often rename the file, so also check database links in internal docs.
+
+2. **Decide whether you still need it.** If nobody does, stopping it is the best fix. Do step 3 first if it was reachable by strangers.
+
+3. **Save the logs before you recreate anything.** Removing a container removes its logs:
+
+   ```bash
+   docker logs <container> > adminer-before-upgrade.log 2>&1
+   ```
+
+4. **Upgrade.** Set the image to `adminer:6.3.4` in your Compose file, then:
+
+   ```bash
+   docker compose pull adminer
+   docker compose up -d --force-recreate adminer
+   ```
+
+   Change `adminer` to your service name if it is different. For a plain PHP install, replace the file with the one from the [6.3.4 release](https://github.com/vrana/adminer/releases/tag/v6.3.4) and delete old copies.
+
+5. **Take it off the public internet.** Publish the port on localhost only, and reach it through an SSH tunnel or VPN:
+
+   ```yaml
+   ports:
+     - "127.0.0.1:8080:8080"
+   ```
+
+   Don't rely on `ufw` for this. Docker's documentation explains that [published container ports bypass ufw rules](https://docs.docker.com/engine/network/packet-filtering-firewalls/).
+
+**If you can't upgrade today,** stop the container. The advisory also suggests putting HTTP authentication in front of Adminer or refusing requests with `%00` in the query string, but says neither was tested. A strong database password does not help, because the flaw runs before the password is checked. The `login-ip` plugin does not stop it either.
+
+## How to Verify You Are Safe
+
+- **Version in the running container.** The official image records it, so this should print 6.3.4 or later:
+
+  ```bash
+  docker exec <container> printenv ADMINER_VERSION
+  ```
+
+- **Exposure.** From a network outside your VPN, the Adminer address should not load at all.
+- **Signs of an attempt.** The advisory says an attack appears in access logs as a `db` value containing `%00`, with `sslkey` in the username:
+
+  ```bash
+  grep -i "sslkey" adminer-before-upgrade.log
+  ```
+
+  Run the same search on your reverse proxy logs. No match is a good sign, not proof, especially if the logs don't go back far enough.
+
+If you do find a match, treat the server as possibly compromised. Keep the logs, rebuild from a clean image instead of patching in place, and change every database password that was typed into that Adminer or could be read from its environment. Then review database logins and new database users since December 25, or earlier if your logs allow it.
+
+### One more fix in the same release
+
+Version 6.3.4 also closes [GHSA-g58q-jvwr-x3pg](https://github.com/vrana/adminer/security/advisories/GHSA-g58q-jvwr-x3pg), rated high. On MySQL and MariaDB, importing a dump through Adminer could run text stored in a table row as SQL, with the administrator's rights. If you import dumps that contain customer data, that is a second reason to upgrade.
+
+## Also This Week: A Backdoor in anacron
+
+On December 24, Google researchers [reported a backdoor in anacron](https://www.openwall.com/lists/oss-security/2026/12/24/12), a Linux tool that runs scheduled jobs. It was added in December 2025, inside a change presented as a bug fix. It lets someone who already has local access run code as root (CVE-2026-159651).
+
+Most servers are not affected:
+
+- **Ubuntu:** only 26.10. [Every LTS release is listed as not affected](https://ubuntu.com/security/CVE-2026-159651). The fixed package is 2.3-50ubuntu1.1.
+- **Debian:** bookworm and trixie are not affected. Testing and unstable had it, and [2.3-53.1 is the fix](https://security-tracker.debian.org/tracker/CVE-2026-159651).
+
+Check developer laptops and any machine built from Debian testing:
+
+```bash
+dpkg-query -W anacron
+```
+
+Versions 2.3-46 to 2.3-53 are the bad range, apart from Ubuntu's patched build. If you have one, run `sudo apt update && sudo apt install --only-upgrade anacron`.
+
+## What to Watch Next
+
+- A CVE ID for the Adminer flaw, which is when more scanners should flag it.
+- A fixed 5.x image. None existed when this was checked, so don't wait for one.
+- Reports of exploitation. The public proof of concept makes them more likely.
+
+## Related Reading
+
+- [PostgreSQL's November 12 Security Release: What to Patch and Check](/blog/postgresql-november-2026-security-release)
+- [PgBouncer 1.26.2 Fixes Ten CVEs](/blog/pgbouncer-1-26-2-security-release)
+- [What to Audit in a Vibe-Coded MVP Before Real Users See It](/blog/what-to-audit-in-a-vibe-coded-mvp-before-real-users-see-it)
+
+## Next Step
+
+If Adminer only listens on localhost, upgrade it this week. If strangers could open its login page, upgrade today and read the logs. The [production readiness upgrade](/services/production-readiness-upgrade) helps when nobody is sure which admin tools are exposed. Bring a list of your servers, your Compose files, and who has database access.
