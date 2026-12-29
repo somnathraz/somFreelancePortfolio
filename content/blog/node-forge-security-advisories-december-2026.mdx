@@ -1,0 +1,137 @@
+---
+title: "node-forge's December Security Releases: Go Straight to 1.6.0 and Don't Trust a Clean npm audit"
+metaTitle: "node-forge Vulnerabilities: Upgrade to 1.6.0 Today"
+description: "node-forge shipped three security releases in three days. See which vulnerabilities matter, who is exposed, and why a clean npm audit is not enough yet."
+primaryKeyword: "node-forge vulnerabilities"
+date: "2026-12-29"
+updated: "2026-12-29"
+author: "Somanath Khadanga"
+readTime: "5 min read"
+category: "Security"
+tags:
+  - node-forge
+  - npm
+  - Node.js
+  - TLS certificates
+  - SaaS security
+shareImage: "/images/blog/node-forge-security-advisories-december-2026.png"
+relatedService: "/services/production-readiness-upgrade"
+---
+
+![Calm illustration of a paper certificate with a ribbon seal beside a chain of linked cards, a padlock and a magnifying glass](/images/blog/node-forge-security-advisories-december-2026.png)
+
+If you upgraded `node-forge` over the weekend, you may need to do it again. The library released 1.4.6 and 1.5.0 on December 27, 2026, and 1.6.0 just after midnight UTC on December 29. All three fix security problems. Together with 1.4.5 from December 14, that makes [30 advisories this month](https://github.com/digitalbazaar/forge/security/advisories), 11 of them rated high.
+
+`node-forge` handles certificates, encryption and TLS in plain JavaScript. npm counted about 55.7 million downloads for December 21–27, and many projects have it only because another package needs it. For most of them this is a routine update. It is urgent if your server uses it to check certificates or open key files that someone else supplies.
+
+**The short answer:** go to **1.6.0**, not 1.4.6 or 1.5.0.
+
+## What Happened
+
+The high-severity node-forge vulnerabilities fall into two groups.
+
+**An attacker can freeze your server.** These need no login if the server accepts certificates or key files from outside:
+
+- A chain of 47 certificates, 64 KB in total, can [block Node.js for 10 seconds or more](https://github.com/digitalbazaar/forge/security/advisories/GHSA-6jp5-wpxx-g65c). The work happens before the library knows whether the chain is trusted. Fixed in 1.5.0.
+- A password-protected key file of a few hundred bytes can [block the process for hours](https://github.com/digitalbazaar/forge/security/advisories/GHSA-6pgf-8pq2-6hv6). Fixed in 1.4.5.
+
+**A bad certificate can be accepted.** These are harder to use, and each has conditions:
+
+- By editing a certificate's text, an attacker could [change what node-forge reads while the signature still passes](https://github.com/advisories/GHSA-q5xr-2c22-5qfr). In the worst case, an ordinary certificate is treated as one that can issue others. It has to be encoded in a way few certificate authorities use. Fixed in 1.4.6.
+- The built-in HTTPS client, `forge.http`, [checked the wrong name field](https://github.com/advisories/GHSA-9qhm-wq3j-j774) on a server's certificate. The README example had the same mistake, so code copied from it needs its own fix. Fixed in 1.5.0.
+- Two flaws in `forge.tls` could skip the certificate check, one through a session cache shared between hosts. Fixed in 1.4.6.
+
+Version 1.6.0 adds three medium-severity fixes. One stops a recorded connection from being replayed against a `forge.tls` server that uses a session cache.
+
+Proof-of-concept scripts are in the project's public repository. No mention of real attacks was found in this month's advisories, and CISA's list of exploited vulnerabilities had no node-forge entry when checked on December 29.
+
+## Who Is Affected
+
+| How you use node-forge | Priority |
+| --- | --- |
+| Your server checks certificates, certificate requests or `.p12`/`.pfx` files that customers upload | Today |
+| You use `forge.tls`, `forge.http` or `forge.xhr` to connect to or accept other systems | Today |
+| A production package brings it in, and you don't know what it does with it | This week, after a quick look |
+| Only build or development tools use it, for example to make a local HTTPS certificate | Normal update |
+
+Normal Node.js HTTPS, including `fetch` and the `https` module, doesn't use `node-forge`. Having the package installed doesn't mean your site's TLS is affected.
+
+## What to Do Today
+
+1. **Find out who brings it in.** Run this in every repository:
+
+   ```bash
+   npm ls node-forge --all
+   npm ls node-forge --all --omit=dev
+   ```
+
+   The second command leaves out development packages. pnpm users can run `pnpm why -r node-forge`.
+
+2. **Check whether your own code uses it.**
+
+   ```bash
+   git grep -nE "node-forge|forge\.(tls|http|xhr|pkcs12)|verifyCertificateChain|decryptPrivateKeyInfo|decryptRsaPrivateKey" -- '*.js' '*.ts' '*.mjs' '*.cjs' '*.tsx'
+   ```
+
+3. **Update.** If the package that needs it allows any 1.x version, this is enough:
+
+   ```bash
+   npm update node-forge
+   npm ls node-forge --all
+   ```
+
+4. **Override packages that pin an old version.** For example, `@parse/node-apn` 8.2.0, used for Apple push notifications, asks for exactly 1.4.2, so `npm update` leaves it there. Add this to `package.json` and run `npm install`:
+
+   ```json
+   {
+     "overrides": {
+       "node-forge": "^1.6.0"
+     }
+   }
+   ```
+
+   With pnpm, use its own `overrides` setting. An override ignores what the package author tested, so test that feature before you release. Be extra careful with packages that ask for a 0.x version, because that is a major version jump.
+
+5. **Fix copied code.** If you wrote a `verify` callback from the old README, compare it with the current example. It must check the names in `subjectAltName`, not only the common name.
+
+6. **Redeploy.** A new lockfile changes nothing until the running servers and workers are rebuilt.
+
+**If you can't update today,** stop accepting certificate and key files from outside, or read them in a separate process with a time limit. For `forge.tls`, removing the `sessionCache` option avoids the session problems. The advisory says there is no workaround for the 47-certificate problem there.
+
+### What the update can break
+
+The [changelog](https://github.com/digitalbazaar/forge/blob/main/CHANGELOG.md) marks several stricter checks. Test these if you use them:
+
+- **Old or unusual certificates.** `forge.http` now rejects an IP address that appears only in the common name.
+- **PEM text.** Broken or cut-off blocks now throw an error instead of being skipped.
+- **AES-GCM.** An empty IV now throws. Data encrypted that way can't be decrypted with the new version, so look for it before you upgrade.
+- **Key files with very high iteration counts.** Anything above 1,000,000 is refused unless you raise `forge.pbe.maxIterations`.
+
+## How to Verify You Are Safe
+
+**Don't stop at a clean `npm audit`.** On December 29, `npm audit` reported zero vulnerabilities for `node-forge` 1.5.0, although 1.6.0 fixes three more. Those three were on the project's own page but not yet in GitHub's shared advisory database. Check the version number instead:
+
+- **In the lockfile:** `npm ls node-forge --all` should show only 1.6.0 or later. Look for several copies, because different packages can each bring their own.
+- **In the running app:** run this inside the deployed container, from the app's folder:
+
+  ```bash
+  find . -path "*/node_modules/node-forge/package.json" -exec grep -H '"version"' {} +
+  ```
+
+- **In bundles:** some tools copy the library into their own files, where `npm ls` can't see it. Rebuild those too.
+
+## What to Watch Next
+
+- **Another release.** There were four in 15 days, and some fixed gaps left by earlier fixes. The project's policy generally supports only the latest version, so let your update bot follow it.
+- **More scanner alerts.** GitHub was still adding this month's advisories to its database on December 28. A new alert may be about something 1.6.0 already fixes.
+- **Whether you still need it.** Node.js has built-in `crypto`, `tls` and `X509Certificate`. For simple jobs in your own code, moving to those means one less library to track.
+
+## Related Reading
+
+- [Mongoose's November Advisories, with an Earlier node-forge Batch](/blog/mongoose-sanitizefilter-security-advisories-november-2026)
+- [node-tar's 18 Security Advisories: What to Do](/blog/node-tar-8-security-advisories-december-2026)
+- [Node.js December 2026 Security Releases](/blog/nodejs-december-2026-security-release)
+
+## Next Step
+
+If only development tools use `node-forge`, update it with your next release. If your product accepts certificates or key files from customers, update and redeploy today. The [production readiness upgrade](/services/production-readiness-upgrade) helps when nobody is sure which packages reach production. Bring your lockfiles, a list of deployed services, and any feature that handles customer certificates.
