@@ -1,0 +1,279 @@
+---
+title: "Prisma 8 Upgrade Guide: Pin Version 7 First, Then Move One Route at a Time"
+metaTitle: "Prisma 8 Upgrade Guide: Pin v7, Then Migrate Safely"
+description: "Prisma 8 is stable and prisma generate is gone. Pin Prisma 7 in CI, check if your app can move, migrate route by route, test the changes and roll back safely."
+primaryKeyword: "Prisma 8 upgrade"
+date: "2026-12-30"
+updated: "2026-12-30"
+author: "Somanath Khadanga"
+readTime: "9 min read"
+category: "Production Readiness"
+tags:
+  - Prisma 8
+  - Prisma ORM upgrade
+  - PostgreSQL
+  - database migrations
+  - Node.js
+shareImage: "/images/blog/prisma-8-upgrade-guide.png"
+relatedService: "/services/production-readiness-upgrade"
+faq:
+  - question: "Do I have to upgrade to Prisma 8 now?"
+    answer: "No. Prisma ORM 7 gets bug fixes and security updates until June 22, 2028. What you should do now is pin the prisma package to version 7, so that an install or a CI job doesn't pick up the version 8 command-line tool. Prisma ORM 6 is different: its support ended on November 19, 2026."
+  - question: "Why does prisma generate fail after installing Prisma 8?"
+    answer: "Prisma 8 has no client generation step, so the command stops with a CLI.V7_COMMAND error. If your app still uses the @prisma/client package, install prisma@7 to get the version 7 command-line tool back. If you are moving to Prisma 8, use prisma contract emit instead."
+  - question: "Can Prisma 7 and Prisma 8 run in the same app?"
+    answer: "Yes, on PostgreSQL. Prisma documents a route-by-route upgrade in which both clients use the same database and the same schema.prisma file. Only one of them should own schema migrations at any time."
+---
+
+![Five-step Prisma 8 upgrade flow: pin version 7, add version 8, move routes, hand over migrations, remove version 7](/images/blog/prisma-8-upgrade-guide.png)
+
+Prisma ORM 8 became stable on December 22, 2026. It is a rewrite with a new client, a new query style and new migration commands. For most teams the first problem isn't the migration, though. It's an ordinary install.
+
+`npm install prisma` now gives you version 8, while `@prisma/client` stays at 7.10.1 because it belongs to Prisma 7. The version 8 tool has no `generate`, `migrate dev` or `db push` command. Prisma's [release status page](https://www.prisma.io/docs/orm/release-status) tells Prisma 7 projects to lock the version now.
+
+This guide covers that quick fix first. Then it covers how to decide whether to move, how to do it in stages, and how to go back.
+
+## Do This Today: Pin Prisma 7
+
+Check what is installed:
+
+```bash
+npm ls prisma @prisma/client
+```
+
+If `prisma` shows 8.x next to `@prisma/client` 7.x, you have a mismatched pair. npm gives no peer dependency warning, because `@prisma/client` 7.10.1 accepts any version of `prisma`. The failure comes later, at build or deploy time:
+
+```text
+[CLI.V7_COMMAND] `prisma generate` is a Prisma 7 command
+and is not available in Prisma 8
+```
+
+Install version 7 again, which also downgrades version 8:
+
+```bash
+npm install --save-dev prisma@7
+npm install @prisma/client@7
+```
+
+Then search for places that run Prisma without a locked version:
+
+```bash
+grep -rnE '(npx|dlx|bunx)( --?[a-z]+)* prisma( |@latest)' \
+  --include='*.yml' --include='*.yaml' --include='*.json' \
+  --include='*.sh' --include='Dockerfile*' \
+  --exclude-dir=node_modules .
+```
+
+A common failure is a deploy job that runs `npx prisma migrate deploy` in a slim image where Prisma isn't installed. That job downloads the latest version, which is now 8. Write `npx prisma@7 migrate deploy` there. Check update bots too, since a pull request that raises only `prisma` to 8 looks harmless.
+
+With that done, you can stop here for now. Prisma 7 is supported until June 22, 2028.
+
+## Can Your App Move Yet?
+
+| Your setup | What to do |
+| --- | --- |
+| Prisma 7 on PostgreSQL 15 or later | Can move, route by route or in one pass |
+| Prisma 6 on PostgreSQL | Act soon: support ended November 19, 2026. Go to 7, or straight to 8 in one pass |
+| MySQL, MariaDB or SQLite | Stay on 7. Version 8 support is Early Access, so any release may break it |
+| SQL Server or CockroachDB | Stay on 7. There is no Prisma 8 library yet |
+| Prisma 6 on MongoDB | Prisma 7 has no MongoDB support, and version 8 is Early Access. Test carefully |
+
+Prisma 8 also has [minimum versions](https://www.prisma.io/docs/orm/supported-versions): Node.js 22.18, 24.11 or 26, TypeScript 5.9, and PostgreSQL 15. If your database is still on 14, do [the PostgreSQL upgrade](/blog/postgresql-19-saas-upgrade-rehearsal) first and separately.
+
+Next, look for features that have no direct replacement. Prisma lists them under [Coming from Prisma ORM 7](https://www.prisma.io/docs/orm/coming-from-prisma-orm-7). The ones most likely to affect a SaaS codebase are:
+
+- **`$extends` is gone for good.** Middleware and custom collections replace it. If tenant filtering or soft delete lives in an extension, design that part before you move any route.
+- **Filtering inside JSON columns** needs raw SQL.
+- **Nested `upsert`, and `set` on a relation,** must be rewritten as separate writes in a transaction.
+- **`P2002`-style error codes** are replaced. A unique violation now carries `error.sqlState` with the value `23505`.
+- **TypedSQL, `Prisma.sql` and `Prisma.join`** are replaced by a new raw query API.
+
+Libraries count too. An auth or admin package that expects a `PrismaClient` instance keeps you on version 7 until it supports version 8.
+
+## Behaviour Changes That Can Slip Through Review
+
+Most old calls simply won't compile. These changes deserve more attention, because the rewritten code can look right and still behave differently.
+
+| Prisma 7 | Prisma 8 |
+| --- | --- |
+| A filter set to `undefined` is ignored | It throws `ORM.ARGUMENT_INVALID` |
+| A `cursor` page includes the cursor row unless you add `skip: 1` | The cursor row is left out, so remove `skip: 1` |
+| Relation counts are in `_count.posts` | The number is in `posts` itself |
+| `@db.Date` and `@db.Time` fields are `Date` objects | They are ISO strings |
+| `findUnique` works on any `@unique` field | With an existing `schema.prisma`, `whereUnique` takes only the primary key |
+
+The first row is the best reason to upgrade. In Prisma 7, this deletes every user when `id` is missing:
+
+```typescript
+await prisma.user.deleteMany({ where: { id: undefined } });
+```
+
+In a small test project with three users, version 7.10.1 deleted all three. The same filter in 8.0.1 threw an error before it reached the database. Even if you stay on 7, search for `deleteMany` and `updateMany` calls whose filter value might be missing.
+
+The catch is that list endpoints often rely on the old behaviour. A query such as `where: { status: req.query.status }` means "all" when no status is given. In Prisma 8, write that choice out:
+
+```typescript
+const articles = await db.orm.public.Article
+  .where({ tenantId })
+  .with((q) => status !== undefined && q.where({ status }))
+  .all();
+```
+
+Keep required filters such as `tenantId` outside `.with()`, so that a missing value stops the query.
+
+## How to Upgrade Route by Route
+
+Prisma offers two PostgreSQL paths. The one-pass guide rewrites every query together, which suits a small app. The [route-by-route guide](https://www.prisma.io/docs/guides/upgrade-prisma-orm/postgresql-incremental) runs both versions against one database and is the safer choice for a product with customers. The steps below summarise it.
+
+### Step 1: Give Prisma 7 Its Own Name
+
+Prisma 8 needs the `prisma` command and the `prisma.config.ts` file name. Move version 7 to its renamed package first:
+
+```bash
+npm uninstall prisma
+npm install --save-dev @prisma/prisma7@7.10.1
+mv prisma.config.ts prisma7.config.ts
+```
+
+In `prisma7.config.ts`, import `defineConfig` from `@prisma/prisma7/config`. Then change every script and CI job from `prisma` to `prisma7`. Deploy this alone: nothing about the app's behaviour should change.
+
+One command, `npx prisma@latest orm init --from-prisma7-schema prisma/schema.prisma`, can do this step and the next. Run it on a clean branch. It asks for confirmation, and if you refuse, it has already added packages to `package.json`. Reset those changes before you try again.
+
+### Step 2: Add Prisma 8 Beside It
+
+```bash
+npm install --save-dev prisma@latest
+npm install @prisma/orm-postgres @prisma/orm-framework \
+  @prisma/orm-family-sql @prisma/orm-target-postgres \
+  @prisma/orm-toolchain pg @types/pg temporal-polyfill dotenv
+```
+
+The new `prisma.config.ts` reads your current schema file, so you don't maintain two:
+
+```typescript
+import "dotenv/config";
+import { definePrismaConfig } from "prisma/config";
+import {
+  defineConfig as definePostgresConfig,
+  postgres17,
+  postgresDriver,
+  prisma7Schema,
+} from "@prisma/orm-postgres/config";
+
+export default definePrismaConfig({
+  orm: definePostgresConfig({
+    contract: prisma7Schema("prisma/schema.prisma", {
+      requiredCapabilities: [...postgres17, ...postgresDriver],
+    }),
+    output: "generated/prisma8",
+    db: { connection: process.env["DATABASE_URL"] },
+  }),
+});
+```
+
+Use the list for the oldest PostgreSQL version you run, from `postgres15` to `postgres18`. Then run `npx prisma contract emit`, which replaces `generate`. It writes a "contract", Prisma's name for the description of your models. Check the `tsconfig.json` section of the official guide as well, because the generated JSON import needs certain `module` settings.
+
+Both clients open their own connections. Check the combined pool size against your database limit before you deploy.
+
+### Step 3: Move One Quiet Route
+
+Pick a read-only route with little traffic. The query style changes from one options object to chained calls:
+
+```typescript
+// Prisma 7
+await prisma.user.findMany({
+  include: { posts: true },
+  orderBy: { id: "asc" },
+});
+
+// Prisma 8
+await db.orm.public.User
+  .include("posts")
+  .orderBy((user) => user.id.asc())
+  .all();
+```
+
+Prisma 7 still owns migrations at this stage. After each `prisma7 migrate dev`, run `prisma contract emit` so that the new client sees the change.
+
+Until Step 4, the Prisma 8 client may log `CONTRACT.SIGNATURE_MISSING`. In the test project, queries still worked. The message means that the database hasn't been signed yet.
+
+Don't split one transaction across the two clients. They use separate connections, so [a rollback in one won't undo the other](/blog/api-call-inside-database-transaction).
+
+### Step 4: Hand Over Migrations
+
+Treat this as a separate decision, with a date and an owner. Back up first, pause schema changes, and run this against each existing database, including staging and production:
+
+```bash
+npx prisma db sign
+```
+
+It checks that the live tables match the contract and records a signature. It doesn't alter your tables. From then on, a schema change looks like this:
+
+```bash
+npx prisma contract emit
+npx prisma migration plan --name add_user_bio
+npx prisma db migrate
+npx prisma db verify
+```
+
+The first plan also writes a baseline of your existing schema. Read the planned operations before you apply them, and remove `prisma7 migrate` from every pipeline on the same day.
+
+### Step 5: Remove Prisma 7
+
+When no route imports the old client, uninstall `@prisma/prisma7`, `@prisma/client` and `@prisma/adapter-pg`. Keep `schema.prisma`, because it is still your contract. Wait a release or two before you delete `prisma/migrations`, since a rollback needs it.
+
+## What to Test
+
+- Compare the JSON from the old and new version of each route, including counts, dates and null values.
+- Call every list endpoint with each optional filter missing.
+- Walk through pagination from first page to last, and check for repeated or skipped rows.
+- Create a duplicate record, and confirm users still get your friendly message instead of a 500 error.
+- Request another tenant's record on every migrated route.
+- Run the full migration flow on a restored copy of production, not only on an empty database.
+
+## Rollback Plan
+
+**Before Step 4,** rollback is simple. Point the route back at the Prisma 7 client and redeploy. The database hasn't changed.
+
+**After Step 4,** the code can still go back, but the migration history needs care. Prisma 7 doesn't know about changes that Prisma 8 applied. In the test project, Prisma 8 added a column and `prisma7 migrate status` still reported "Database schema is up to date!". That message only means that no recorded Prisma 7 migration is waiting.
+
+To return ownership to version 7:
+
+1. Add a folder under `prisma/migrations` with the SQL for each change Prisma 8 made.
+2. Mark each one as already applied with `npx prisma7 migrate resolve --applied <folder_name>`.
+3. Compare the live database with the schema file:
+
+```bash
+npx prisma7 migrate diff --from-config-datasource \
+  --to-schema prisma/schema.prisma --exit-code
+```
+
+Continue only when it prints "No difference detected". This sequence worked for a single added column. Rehearse it with your own changes, because dropped or renamed columns can't be restored this way.
+
+## When to Get Help
+
+Pinning version 7 takes one engineer a few minutes. Moving a small PostgreSQL app is also reasonable to do in-house. Slow down if tenant isolation depends on `$extends`, if several services share one database, or if nobody has restored a backup recently. In those cases a mistake can expose or lose customer data, so an outside review is worth having.
+
+## Frequently Asked Questions
+
+### Do I have to upgrade to Prisma 8 now?
+
+No. Prisma ORM 7 gets bug fixes and security updates until June 22, 2028. What you should do now is pin the `prisma` package to version 7, so that an install or a CI job doesn't pick up the version 8 command-line tool. Prisma ORM 6 is different: its support ended on November 19, 2026.
+
+### Why does prisma generate fail after installing Prisma 8?
+
+Prisma 8 has no client generation step, so the command stops with a `CLI.V7_COMMAND` error. If your app still uses the `@prisma/client` package, install `prisma@7` to get the version 7 command-line tool back. If you are moving to Prisma 8, use `prisma contract emit` instead.
+
+### Can Prisma 7 and Prisma 8 run in the same app?
+
+Yes, on PostgreSQL. Prisma documents a route-by-route upgrade in which both clients use the same database and the same `schema.prisma` file. Only one of them should own schema migrations at any time.
+
+## Related Reading
+
+- [Prisma Accelerate retires December 1: a SaaS migration guide](/blog/prisma-accelerate-retirement-migration)
+- [PostgreSQL 19 is out: a SaaS upgrade guide](/blog/postgresql-19-saas-upgrade-rehearsal)
+- [TypeScript 7 upgrade guide](/blog/typescript-7-upgrade-guide)
+
+## Next Step
+
+Pin Prisma 7 today, then list your uses of `$extends`, JSON filters and `P2002`. That list tells you whether version 8 is a short project or a long one. If tenant rules or migrations are the hard part, bring the list and your `schema.prisma` to a [production readiness upgrade](/services/production-readiness-upgrade).

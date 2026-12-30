@@ -13,6 +13,7 @@ Weekly practical upgrade / migration / fix guide. Not a published post. `draft-r
 | 2026-12-11 | Next.js 16.5 upgrade guide: what changes, what to test, how to roll back | `nextjs-16-5-upgrade-guide` | Next.js 16.5.0 released 2026-12-02, 16.5.1 on 2026-12-10; Dec 15 security release announced for the 16.5.x line. Sources: [16.5 release post](https://nextjs.org/blog/next-16-5), [Version 16 upgrade guide](https://nextjs.org/docs/app/guides/upgrading/version-16), [turbopackGc](https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopackGc), [use cache: remote](https://nextjs.org/docs/app/api-reference/directives/use-cache-remote), [agent upgrade](https://nextjs.org/docs/app/guides/upgrading/agent-upgrade), [v16.5.1 release](https://github.com/vercel/next.js/releases/tag/v16.5.1), [Dec 15 notice](https://nextjs.org/blog/upcoming-nextjs-security-release-december-2026) | draft-ready | validate:blog passed (2,172 prose words, 5 internal blog links, metaTitle 51, description 154, 3 FAQ); lint: 776 errors, same pre-existing count, none in the post; `npx next build` passed (run directly, so the postbuild IndexNow hook didn't run), page prerendered | New post. Cover generated (diagram). Links to the uncommitted `nextjs-december-2026-security-release-16-5` draft; see notes. |
 | 2026-12-16 | TypeScript 7 upgrade guide: fix your tsconfig, keep ESLint working, check Next.js | `typescript-7-upgrade-guide` | TypeScript 7.1 RC released 2026-12-04 (stable expected within about two weeks); 7.0 is npm `latest`. Sources: [7.0 announcement](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/), [7.1 RC](https://devblogs.microsoft.com/typescript/announcing-typescript-7-1-rc/), [6.0 announcement](https://devblogs.microsoft.com/typescript/announcing-typescript-6-0/), [Next.js TypeScript docs](https://nextjs.org/docs/app/api-reference/config/typescript), [Next.js 16.3](https://nextjs.org/blog/next-16-3), [typescript-eslint #10940](https://github.com/typescript-eslint/typescript-eslint/issues/10940) | draft-ready | `validate:blog` passed (1,967 prose words, 3 internal links, metaTitle 53, description 153, 3 FAQ). Lint and build: see notes | New post. Related service `/services/production-readiness-upgrade`. Auto-publish per doc/PUBLISHING.md |
 | 2026-12-23 | Stripe Endive upgrade guide: `payment_method_types` now returns a 400 | `stripe-endive-upgrade-guide` | API version `2026-12-16.endive` and stripe-node 23.4.0 (2026-12-17); breaking changes start at `2026-09-30.endive`. Sources: [Endive changelog](https://docs.stripe.com/changelog/endive), [PaymentIntent/SetupIntent removal](https://docs.stripe.com/changelog/endive/2026-09-30/removes-the-payment-method-types-parameter-from-payment-intents-and-setup-intents), [Checkout removal](https://docs.stripe.com/changelog/endive/2026-09-30/remove-payment-method-types-checkout-sessions), [dynamic payment methods](https://docs.stripe.com/payments/payment-methods/dynamic-payment-methods), [stripe-node 23 migration guide](https://github.com/stripe/stripe-node/wiki/Migration-guide-for-v23), [Stripe.js versioning](https://docs.stripe.com/sdks/stripejs-versioning), [webhook versioning](https://docs.stripe.com/webhooks/versioning) | draft-ready | `validate:blog` passed; lint: 0 issues in content/blog; build: runs in the publish guard. See notes | New post, first Stripe guide. Related service `/services/production-readiness-upgrade`. Auto-publish per doc/PUBLISHING.md |
+| 2026-12-30 | Prisma 8 upgrade guide: pin version 7 first, then move one route at a time | `prisma-8-upgrade-guide` | Prisma ORM 8.0 stable for PostgreSQL (8.0.1, 2026-12-22); npm `prisma@latest` is 8.0.1 while `@prisma/client@latest` is 7.10.1. Sources: [release status](https://www.prisma.io/docs/orm/release-status), [route-by-route guide](https://www.prisma.io/docs/guides/upgrade-prisma-orm/postgresql-incremental), [Coming from Prisma ORM 7](https://www.prisma.io/docs/orm/coming-from-prisma-orm-7), [supported versions](https://www.prisma.io/docs/orm/supported-versions); read, not linked: [v8.0.1 notes](https://github.com/prisma/prisma/releases/tag/v8.0.1), [changelog 2026-12-25](https://www.prisma.io/changelog/2026-12-25), [one-pass guide](https://www.prisma.io/docs/guides/upgrade-prisma-orm/postgresql), [optional filters](https://www.prisma.io/docs/orm/fundamentals/optional-filters), [versioning policy](https://www.prisma.io/docs/versioning-and-support) | draft-ready | `validate:blog` passed; lint: 63 errors and 36 warnings in existing code, no code changed; build: runs in the publish guard. See notes | New post, diagram cover. Related service `/services/production-readiness-upgrade`. Auto-publish per doc/PUBLISHING.md |
 
 ## 2026-11-01 notes
 
@@ -322,3 +323,41 @@ TypeScript 7 is a native compiler that Microsoft says is typically 8x to 12x fas
 5. Upgrade server, browser and webhooks separately so each can be rolled back alone. Full guide: <canonical URL>
 
 **Validation.** `validate:blog` passed. `npm run lint` finished in a clean worktree with 63 errors and 36 warnings, all in existing `src` files and none in this post. All external links returned 200.
+
+## 2026-12-30 notes
+
+**Topic choice.** Prisma 8 went stable on December 22. It rotates product (Prisma after Stripe) and is a major ORM upgrade, not a security item or a model retirement. The only earlier Prisma post covers the Accelerate retirement, which is a different question.
+
+**Angle.** An unpinned install or `npx prisma` now gives a version 8 tool that has no `generate` or `migrate deploy`. So the guide starts with pinning version 7, then covers who can move, the staged upgrade and the way back.
+
+**Rejected this week.**
+- Claude Opus 4.5 retirement (January 22, 2027): already covered in `claude-sonnet-4-5-retirement-migration`, which still needs a refresh. Would be another retirement guide.
+- Next.js 17 webpack removal: per the news log, no release date yet. Not re-checked this run.
+- TypeScript 7.1 stable (7.1.2): a refresh of `typescript-7-upgrade-guide` is still open.
+- pnpm 12.31.0: release date seen, notes not read. GitHub Actions: one search found no new notice with a January deadline.
+- Vercel, Chrome, Bedrock and OpenAI were not checked this run.
+
+**Checked locally (scratch project, Node.js 22.19, npm 10.9.3, temporary PostgreSQL 17).**
+- `npm i @prisma/client` then `npm i -D prisma` installed 7.10.1 and 8.0.1 together, with no peer dependency error from `npm ls`. `prisma generate` and `prisma migrate deploy` both exit 2 with `CLI.V7_COMMAND`.
+- Prisma 7 and 8 ran side by side on one schema file. `undefined` filters: 7.10.1 `deleteMany` removed all three users; 8.0.1 threw `ORM.ARGUMENT_INVALID`.
+- Cursor row, relation count key, `whereUnique` on an `@unique` field, and `sqlState` 23505 behaved as documented.
+- `db sign`, `migration plan`, `db migrate` and `db verify` worked. Afterwards `prisma7 migrate status` still said the schema was up to date.
+- The return path (hand-written migration, `migrate resolve --applied`, `migrate diff`) worked for one added column.
+
+**Not tested.** `orm init` from start to finish: one run stopped for confirmation after adding packages, and a second hung on a registry connection, so steps 1 and 2 were done by hand. Also untested: the exact Step 3 example with a real route, `.with()`, `@db.Date` fields, the one-pass guide, Prisma 6, Early Access databases, pnpm, Yarn, Bun and Next.js.
+
+**Judgment calls (ours, not Prisma's).** Deploying the rename alone, starting with a read-only route, adding up both connection pools, backing up before `db sign`, keeping `prisma/migrations` for a release or two, and the whole return-to-7 sequence.
+
+**Cover.** One API call (diagram). Text spelled correctly, no Prisma marks.
+
+**Draft dev.to / Hashnode intro (not posted).**
+A plain `npm install prisma` now gives you version 8, and version 8 has no `prisma generate`. If your app still uses `@prisma/client`, pin version 7 before your next deploy. This guide then covers which apps can move, how to run both versions side by side, and how to hand migrations back if you need to.
+
+**Draft X thread outline (not posted).**
+1. Prisma 8 went stable on December 22. `prisma@latest` is now 8.0.1, but `@prisma/client` stays on 7.10.1. npm doesn't warn about the mismatch, and `prisma generate` stops with an error.
+2. Fix it today: install `prisma@7`, and write `npx prisma@7` in CI and Dockerfiles. Prisma 7 is supported until June 22, 2028.
+3. The best change in 8: a filter set to `undefined` throws. In 7, `deleteMany({ where: { id: undefined } })` deletes every row.
+4. On PostgreSQL you can run both versions on one database and move a route at a time. Check `$extends`, JSON filters and `P2002` handling first.
+5. After Prisma 8 owns migrations, `prisma7 migrate status` can say "up to date" when the schema has moved on. Rehearse the rollback. Full guide: <canonical URL>
+
+**Validation.** `validate:blog` passed. `npm run lint` in a clean worktree: 63 errors and 36 warnings, the same as last week, none from this post. The 4 external links returned 200.
