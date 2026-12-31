@@ -1,0 +1,170 @@
+---
+title: "Redis Went Down. Why Did Your Healthy API Go With It?"
+metaTitle: "Rate Limiter Fail Open or Fail Closed When Redis Is Down"
+description: "Should a rate limiter fail open or fail closed when Redis is down? Decide per endpoint: a local limit for cheap reads, a 503 for costly actions."
+primaryKeyword: "rate limiter fail open or fail closed"
+date: "2026-12-31"
+updated: "2026-12-31"
+author: "Somanath Khadanga"
+readTime: "6 min read"
+category: "SaaS Architecture"
+tags:
+  - rate limiting
+  - Redis
+  - reliability
+  - system design
+  - interview traps
+shareImage: "/images/blog/rate-limiter-redis-down-fail-open-or-closed.png"
+relatedService: "/services/production-readiness-upgrade"
+faq:
+  - question: "Should login and OTP endpoints fail open?"
+    answer: "No. Without a working count, a script can guess codes or trigger paid messages with nothing to stop it. Return a 503 until the limiter can count again."
+  - question: "Why return 503 instead of 429 when the limiter is down?"
+    answer: "A 429 says the user sent too many requests, which is not true here. A 503 says the server cannot handle the request right now, and it can carry a Retry-After header."
+---
+
+![Diagram of a request reaching the rate limiter while Redis is down, then a policy choosing between a local limit and a 503](/images/blog/rate-limiter-redis-down-fail-open-or-closed.png)
+
+Picture an API with a rate limiter that keeps its counters in Redis. Redis goes down for a minute. The database is fine and so are the servers.
+
+A product catalog that only reads from Postgres should keep working. In many codebases it returns a 500, along with everything else.
+
+The limiter was added to protect the API. Now it is the reason the API is down. The usual question is whether a rate limiter should fail open or fail closed. The better answer is to stop picking one for the whole API.
+
+I built this as a runnable trap in the [interview-traps repo](https://github.com/somnathraz/interview-traps/tree/main/systems/rate-limiter/05-redis-down), with a lesson version on the [trap page](https://somanathkhadanga.com/labs/traps/rate-limiter-redis-down). It is one of the [five ways a Redis rate limiter breaks](/blog/rate-limiter-five-bugs-system-design). This post covers the full decision, including the timeout that decides whether your fallback runs at all.
+
+## The limiter that passes every test
+
+Here is the core of the broken version:
+
+```ts
+const count = await redis.incrWithExpiry(key, 60);
+if (count > LIMITS[endpoint]) return "429 Too Many Requests";
+return "200 OK";
+```
+
+The counting is right. The increment and the expiry happen in one atomic step, so concurrent requests cannot slip past it. It passes every test, because in tests Redis is always up.
+
+When Redis is gone, the first line throws. Nothing catches the error, so the framework turns it into a 500. The limiter runs before the handler, so the catalog code never gets a chance to read from the healthy database.
+
+The trap sends 50 shoppers to two endpoints, a catalog read and an OTP send, across two API servers. With Redis down, the broken version prints: "100 of 100 requests failed with 500, catalog reads included."
+
+Some caveats on that number. Redis in this repo is an in-process stand-in, and the outage is switched on by the script. Every call fails fast, the way a client with a short timeout would. It is a demonstration, not a benchmark.
+
+## Why one catch block is not enough
+
+The first repair most people reach for is a `catch`.
+
+**Fail closed everywhere.** Return a 429 from the `catch`. The API is still down for every user, and the status code is wrong: [429](https://www.rfc-editor.org/rfc/rfc6585#section-4) means the user sent too many requests, and this user did not.
+
+**Fail open everywhere.** Skip the limiter and carry on. The catalog works again. But the OTP endpoint now has no limit, and every call to it sends a paid SMS. The same goes for login, where the limiter may be the only thing slowing down [a bot guessing codes](/blog/otp-brute-force-attempt-limit).
+
+Stripe's post on [rate limiters](https://stripe.com/blog/rate-limiters) recommends catching errors at every level, so that a bug or a Redis outage fails open and the API stays up. That is a sensible default, but endpoints where an unlimited minute costs real money, or lets an attacker in, need their own answer.
+
+## Decide per endpoint, before the outage
+
+For each endpoint, ask one question: what does a minute with no limit cost?
+
+| Endpoint | Cost of a minute with no limit | When the limiter is down |
+|---|---|---|
+| Catalog, search, public reads | Extra database load | Serve, with a local limit |
+| OTP or email send | Money per call | Refuse with a 503 |
+| Login, password reset | Account takeover risk | Refuse with a 503 |
+| Payments | Card testing, provider fees | Refuse with a 503 |
+
+The first two rows are the ones the trap runs. The other rows are my recommendation, and your product may differ.
+
+In code, the policy is a small map and one `catch`, shortened here from the repo's `fix.ts`:
+
+```ts
+const IF_LIMITER_DOWN = {
+  "GET /catalog": "local",
+  "POST /otp/send": "reject",
+};
+
+try {
+  count = await redis.incrWithExpiry(key, 60);
+} catch (err) {
+  if (!(err instanceof RedisUnavailable)) throw err;
+  if (IF_LIMITER_DOWN[endpoint] === "reject") {
+    return "503 Service Unavailable";
+  }
+  count = await memory.incrWithExpiry(key, 60); // this server only
+  limit = Math.floor(limit / SERVERS);
+}
+```
+
+With the same outage, the fixed run prints: "50 of 50 catalog reads still served on a local limit; 50 OTP sends refused with 503, 0 SMS sent without a real limit."
+
+The 503 is a deliberate choice. [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110#section-15.6.4) defines it as a temporary inability to handle the request, and it allows a `Retry-After` header. That tells a well-behaved client to wait.
+
+## The local limit is a fallback, not a second limiter
+
+Counting in each server's memory is normally a bug. Behind a load balancer, every server counts alone, so the real limit is multiplied by the number of servers. During an outage it is a fair trade, as long as you divide the limit first.
+
+The catalog limit is 20 a minute and there are two servers, so each one allows 10. The proof test sends 100 requests from one scraper during the outage and checks that no more than 20 get through.
+
+Two things to check before you copy this:
+
+- **Small limits round down to zero.** A limit of 3 divided across 4 servers becomes 0, which blocks everyone. Set a minimum of 1 and accept a slightly higher total, or move that endpoint to the 503 group.
+- **The server count changes.** With autoscaling, a hard-coded number goes stale. Use your maximum server count, so a wrong guess is too strict and not too loose.
+
+## The timeout decides whether any of this runs
+
+The policy lives in a `catch` block. If the Redis call hangs instead of throwing, the `catch` never fires, and requests pile up behind it.
+
+Client defaults do not help here. I checked the two common Node.js clients as of December 31, 2026:
+
+- **ioredis 6.2.0** has a [`commandTimeout`](https://github.com/redis/ioredis/blob/main/lib/redis/RedisOptions.ts) option, but it is not set by default. Commands sent while disconnected wait in an offline queue, which is on by default.
+- **node-redis 6** sets a default [command timeout](https://github.com/redis/node-redis/blob/master/docs/command-options.md) of 5 seconds. Its docs say this covers only commands that have not been written to the socket yet. A command already waiting for a reply needs the `rejectInFlight` option, which is marked experimental.
+
+For a limiter, tens of milliseconds is a better budget than five seconds. Here is a sketch for ioredis, which is not code from the repo:
+
+```ts
+const limiterRedis = new Redis(process.env.REDIS_URL, {
+  commandTimeout: 50,        // reject if there is no reply in 50 ms
+  enableOfflineQueue: false, // reject at once while disconnected
+});
+```
+
+Use a separate client for the limiter, so these strict settings do not affect jobs or caching. Measure your normal Redis latency before you choose the number. Your `catch` must also recognise the errors your client really throws. The `RedisUnavailable` class above belongs to the repo.
+
+A circuit breaker is a good next step. After a few failures, it skips Redis for some seconds and goes straight to the fallback, so requests stop paying the timeout one by one.
+
+## Prove it before Redis does
+
+You can test this without waiting for an incident:
+
+1. List every endpoint behind the limiter and write its policy next to it.
+2. In staging, stop Redis and call one endpoint from each group. Expect a 200 and a 503, and no 500s.
+3. Repeat with Redis reachable but not answering. This is the case that finds a missing timeout.
+4. Send a burst to a "local" endpoint during the outage and confirm it is still limited.
+5. Alert when the fallback is active. Otherwise the API can run on weaker limits for days without anyone noticing.
+
+## When to handle this yourself
+
+With one API and one limiter, this is a small change your team can make: a map, a `catch` and two client settings.
+
+It gets harder when limits live in a gateway, middleware and background jobs at once, or when Redis also holds sessions and queues. Map what else depends on Redis first. If nobody on the team can answer that, an outside review helps, and here is [what a SaaS technical audit includes](/blog/saas-technical-audit-what-it-includes).
+
+## Frequently Asked Questions
+
+### Should login and OTP endpoints fail open?
+
+No. Without a working count, a script can guess codes or trigger paid messages with nothing to stop it. Return a 503 until the limiter can count again.
+
+### Why return 503 instead of 429 when the limiter is down?
+
+A 429 says the user sent too many requests, which is not true here. A 503 says the server cannot handle the request right now, and it can carry a Retry-After header.
+
+## Related Reading
+
+- [Five Ways a Redis Rate Limiter Breaks (and the Rule Behind Most of Them)](/blog/rate-limiter-five-bugs-system-design)
+- [The OTP the AI Wrote: Why Every Login Code Needs an Attempt Limit](/blog/otp-brute-force-attempt-limit)
+- [What a SaaS Technical Audit Includes](/blog/saas-technical-audit-what-it-includes)
+
+## Next Step
+
+The rule from the repo is short: a rate limiter must never be the reason the API is down. To see both versions, clone the [interview-traps repo](https://github.com/somnathraz/interview-traps) and run `npm run limiter:bug -- redis-down`, then `npm run limiter:fix -- redis-down`.
+
+If your product has login codes, paid messages or public APIs behind one Redis, and you want help finding and closing gaps like this, see my [production readiness upgrade](/services/production-readiness-upgrade). Bring your list of limited endpoints and what else uses that Redis.
