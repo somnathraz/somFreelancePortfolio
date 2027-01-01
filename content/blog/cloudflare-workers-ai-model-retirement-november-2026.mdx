@@ -1,10 +1,10 @@
 ---
-title: "Cloudflare Workers AI Retires 24 Models on November 20: What to Change Now"
-metaTitle: "Workers AI Model Retirement Nov 20: What to Change"
-description: "Cloudflare retires 24 Workers AI models on Nov 20, 2026, and calls then fail with HTTP 410. Find affected calls, pick replacements and verify before the cutoff."
+title: "Cloudflare Workers AI Retired 24 Models on November 20: What to Change Now"
+metaTitle: "Workers AI Model Deprecation: Fix 410 Error 5028"
+description: "Cloudflare Workers AI retired 24 models on November 20, 2026. Calls to them fail with HTTP 410 and error 5028. See the full list and each replacement."
 primaryKeyword: "Workers AI model deprecation"
 date: "2026-11-08"
-updated: "2026-11-08"
+updated: "2027-01-01"
 author: "Somanath Khadanga"
 readTime: "6 min read"
 category: "AI SaaS"
@@ -20,13 +20,15 @@ relatedService: "/services/ai-saas-development"
 
 ![Calendar page marked with a deadline beside a server rack and a swap arrow between two model cards](/images/blog/cloudflare-workers-ai-model-retirement-november-2026.png)
 
-Cloudflare has announced that [24 Workers AI models stop responding on November 20, 2026](https://developers.cloudflare.com/changelog/post/2026-11-05-planned-model-deprecations/). The list has 16 text-generation models and 8 others covering image generation, speech, transcription, vision and embeddings. After the cutoff, requests to those models fail with HTTP `410 Gone` and error code `5028`. Cloudflare does not say requests will be rerouted to a newer model.
+*Updated January 1, 2027: the cutoff has passed, `embeddinggemma-2` is available, and one recommended replacement has changed.*
 
-If a feature in your product calls one of these model IDs, it stops working on November 20 unless you change it. A second, smaller change follows at the end: Durable Objects now retry failed calls by default.
+If a Workers AI call started failing with HTTP `410 Gone` and error code `5028`, the model behind it has been retired. Cloudflare set [November 20, 2026 as the date 24 Workers AI models stop responding](https://developers.cloudflare.com/changelog/post/2026-11-05-planned-model-deprecations/). The list has 16 text-generation models and 8 others covering image generation, speech, transcription, vision and embeddings. Cloudflare's notice does not mention rerouting those requests to a newer model.
+
+Retrying will not help. The fix is to change the model ID, using the lists below. A second, smaller change follows at the end: Durable Objects now retry failed calls by default.
 
 ## What Happened
 
-Cloudflare posted the deprecation notice in its changelog on November 5. The entry first gave November 15 as the date. It now says November 20 and notes that the earlier date was moved.
+Cloudflare posted the deprecation notice in its changelog on November 5. The entry first gave November 15 as the date, then moved it to November 20.
 
 The affected text-generation models are:
 
@@ -38,11 +40,13 @@ The affected text-generation models are:
 - `@cf/meta/llama-3.1-8b-instruct-fp8`, `@cf/meta/llama-3.2-1b-instruct`, `@cf/meta/llama-3.2-3b-instruct`
 - the LoRA bases `@cf/meta-llama/llama-2-7b-chat-hf-lora`, `@cf/google/gemma-2b-it-lora` and `@cf/google/gemma-7b-it-lora`
 
-For these, Cloudflare does not map each model to one replacement. It suggests `@cf/deepseek-ai/deepseek-v4.1-flash-1017` or `@cf/zai-org/glm-5.3` for frontier-class work, and `@cf/google/gemma-4-26b-a4b-it` or `@cf/qwen/qwen3.8-27b` for smaller models.
+For these, Cloudflare does not map each model to one replacement. It suggests `@cf/deepseek-ai/deepseek-v4.1-flash-1214` or `@cf/zai-org/glm-5.3` for frontier-class work, and `@cf/google/gemma-4-26b-a4b-it` or `@cf/qwen/qwen3.8-27b` for smaller models.
+
+If you moved to `deepseek-v4.1-flash-1017` in November, on the original advice, your calls should still work. Cloudflare said that from December 28 it would [serve that ID with the newer 1214 version](https://developers.cloudflare.com/changelog/product/workers-ai/). The model behind your feature has changed, though, so re-run your quality checks and update the ID.
 
 The other eight have named replacements:
 
-| Retiring model | Cloudflare's replacement |
+| Retired model | Cloudflare's replacement |
 | --- | --- |
 | `@cf/myshell-ai/melotts` | `@cf/deepgram/aura-2-en` |
 | `@cf/stabilityai/stable-diffusion-xl-base-1.0` | `@cf/black-forest-labs/flux-2-klein-9b` |
@@ -51,9 +55,9 @@ The other eight have named replacements:
 | `@cf/lykon/dreamshaper-8-lcm` | `@cf/black-forest-labs/flux-2-klein-9b` |
 | `@cf/openai/whisper-tiny-en` | `@cf/deepgram/nova-3` |
 | `@cf/llava-hf/llava-1.5-7b-hf` | `@cf/moondream/moondream3.1-9B-A2B` |
-| `@cf/google/embeddinggemma-300m` | `@cf/google/embeddinggemma-2` (not yet available) |
+| `@cf/google/embeddinggemma-300m` | `@cf/google/embeddinggemma-2` |
 
-The last row is the one to watch. At the time of writing, the changelog marks `embeddinggemma-2` as "available soon", twelve days before the old model stops working.
+The deprecation notice still marks the last one as "available soon", but it is out. Cloudflare released `embeddinggemma-2` on November 12, and the [model page](https://developers.cloudflare.com/workers-ai/models/embeddinggemma-2/) lists 768-dimension vectors at $0.0017 per million input tokens.
 
 ## Who Is Affected
 
@@ -61,8 +65,8 @@ You are affected if any code path, environment variable, config file or database
 
 Three groups need more than a model ID change:
 
-- **Embedding users on `embeddinggemma-300m`.** Vectors from different embedding models are generally not comparable, so moving to a new model usually means re-embedding stored documents and rebuilding the index. That is my inference from how embedding models work, not a Cloudflare statement. With the replacement not yet published, this group has the least room.
-- **Teams with LoRA adapters on the three retiring bases.** An adapter is trained against a specific base model, so expect to retrain it on a supported base. Cloudflare's notice does not cover adapters directly, so treat the impact on existing adapters as unconfirmed.
+- **Embedding users on `embeddinggemma-300m`.** Vectors from different embedding models are generally not comparable, so moving to a new model usually means re-embedding stored documents and rebuilding the index. That is my inference from how embedding models work, not a Cloudflare statement. A matching vector size does not make old and new vectors comparable.
+- **Teams with LoRA adapters on the three retired bases.** An adapter is trained against a specific base model, so expect to retrain it on a supported base. Cloudflare's notice does not cover adapters directly, so treat the impact on existing adapters as unconfirmed.
 - **Image, speech and vision features.** The replacements come from different model families. Parameters and response shapes may differ, so test prompts and parsing code.
 
 ## What to Do Today
@@ -70,16 +74,16 @@ Three groups need more than a model ID change:
 1. **Find every reference.** Search your repositories for the IDs, including `@cf/` strings in config files, seed data, feature flags and admin settings. Model IDs stored in a database table, for example per-tenant model choices, will not show up in a code search.
 2. **Check traffic, not just code.** If you use AI Gateway, filter its logs by model over the last 30 days to catch forgotten callers such as a cron job.
 3. **Pick replacements per feature.** Use the table above where Cloudflare names a replacement. For the text models, test the suggested options against your own prompts and expected outputs before choosing. The [Workers AI model catalog](https://developers.cloudflare.com/workers-ai/models/) lists current models and their input options.
-4. **Plan the embedding move now.** If you use `embeddinggemma-300m`, decide today whether to wait for `embeddinggemma-2` or switch to another available embedding model and re-index. Waiting is a bet on the release date.
+4. **Re-index embeddings.** If you used `embeddinggemma-300m`, move to `embeddinggemma-2` or another available model, then re-embed every stored document before you switch queries over. Cloudflare's example adds a task prefix to queries and documents, so follow the model page's format.
 5. **Handle `410` explicitly.** Add a check for HTTP 410 and error code `5028`, documented with the other [Workers AI error codes](https://developers.cloudflare.com/workers-ai/platform/errors/), that logs the model ID and alerts you.
 6. **Consider a model alias for the future.** AI Gateway [added model aliases on November 4](https://developers.cloudflare.com/changelog/post/2026-11-04-model-aliases/): code calls one name, such as `custom/support-fast`, and the gateway tries a list of models in order, falling back if a request fails. The next retirement then becomes a config change.
 
 ## How to Verify You Are Safe
 
-- A repository search for each retiring ID returns no live references, only comments or migration notes.
-- AI Gateway logs, or your own request logs, show no calls to the retiring IDs for several days before November 20.
+- A repository search for each retired ID returns no live references, only comments or migration notes.
+- AI Gateway logs, or your own request logs, show no calls to the retired IDs, and no `410` responses, for several days.
 - Each changed feature passes a check on real inputs: sample prompts, reference images or audio, and retrieval tests on known queries for embeddings.
-- Your alerting fires on a test `410` response, so a missed caller shows up on the 20th instead of in a support ticket.
+- Your alerting fires on a test `410` response, so a missed caller shows up in your monitoring instead of in a support ticket.
 
 ## A Second Change: Durable Objects Now Retry Calls
 
@@ -91,9 +95,9 @@ The action item: if your code already wraps Durable Object calls in its own retr
 
 ## What to Watch Next
 
-- **The `embeddinggemma-2` release.** If it does not ship well before November 20, embedding users will have little or no overlap to re-index on Cloudflare.
-- **Further date changes.** The date has moved once already; re-check before cutover, but plan for November 20.
-- **Other providers' retirements.** Several AI APIs retire models in late November and December. Keep model IDs in config and test replacements on your own data; the [model routing guide](/blog/gpt-6-sol-luna-saas-model-routing) covers comparing models.
+- **Quiet calls.** Monthly jobs, admin tools and rarely used features may not have run since the cutoff. Trigger them once by hand.
+- **The next Workers AI notice.** Cloudflare gave about two weeks between the notice and the cutoff. Follow the [Workers AI changelog](https://developers.cloudflare.com/changelog/product/workers-ai/) so you see the next one early.
+- **Other providers' retirements.** OpenAI shuts down [GPT-4o and GPT-4.1 on January 14, 2027](/blog/openai-gpt-4o-gpt-4-1-shutdown-january-2027). Keep model IDs in config and test replacements on your own data; the [model routing guide](/blog/gpt-6-sol-luna-saas-model-routing) covers comparing models.
 
 ## Related Reading
 

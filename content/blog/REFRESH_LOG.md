@@ -216,3 +216,9 @@ The title and description rewrites have not raised CTR. Most of these pages also
 - metaTitle: "GitHub Actions ubuntu-latest to Ubuntu 26.04: Fix Guide" → "GitHub Actions ubuntu-latest Is Now Ubuntu 26.04: Fixes" (55)
 - description: "GitHub Actions is moving ubuntu-latest to Ubuntu 26.04 by November 19, 2026. See which default tools changed or were removed, and how to test, pin and fix CI." → "ubuntu-latest in GitHub Actions now runs Ubuntu 26.04. See which tool versions changed, what was removed, and how to fix CI or pin ubuntu-24.04." (144)
 - `updated` → 2027-01-01; URL and `date` unchanged. validate:blog passed.
+
+**3. /blog/cloudflare-workers-ai-model-retirement-november-2026: low CTR and version drift (0 / 396 / 0% / 7.3).** Queries: none shown by Search Console.
+- The cutoff has passed, embeddinggemma-2 shipped on Nov 12, and the recommended DeepSeek model is now the 1214 version. H1 changed from "Retires" to "Retired". Source: Cloudflare changelog and model page.
+- metaTitle: "Workers AI Model Retirement Nov 20: What to Change" → "Workers AI Model Deprecation: Fix 410 Error 5028" (48)
+- description: "Cloudflare retires 24 Workers AI models on Nov 20, 2026, and calls then fail with HTTP 410. Find affected calls, pick replacements and verify before the cutoff." → "Cloudflare Workers AI retired 24 models on November 20, 2026. Calls to them fail with HTTP 410 and error 5028. See the full list and each replacement." (150)
+- `updated` → 2027-01-01; URL and `date` unchanged. validate:blog passed.
