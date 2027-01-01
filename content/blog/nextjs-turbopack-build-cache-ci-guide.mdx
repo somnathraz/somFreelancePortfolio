@@ -1,13 +1,13 @@
 ---
 title: 'Your Next.js CI Is Rebuilding Everything: A Turbopack Cache Guide'
-metaTitle: 'Next.js Turbopack Build Cache: A Practical CI Guide'
-description: 'Use Next.js 16.3''s Turbopack build cache safely in CI: choose cache keys, measure warm builds, prevent stale outputs, and keep a clean-build escape hatch.'
+metaTitle: 'Next.js Turbopack Build Cache in CI: Setup and Cache Keys'
+description: 'The Turbopack build cache is on by default since Next.js 16.3, but CI must persist .next/cache. Set it up, pick safe cache keys, measure it, or opt out.'
 date: '2026-08-17'
-updated: '2026-10-27'
+updated: '2027-01-01'
 author: Somanath Khadanga
 category: Next.js Performance
 tags:
-  - Next.js 16.3
+  - Next.js 16
   - Turbopack build cache
   - Next.js CI performance
   - production build optimization
@@ -19,11 +19,15 @@ relatedService: /services/nextjs-performance-optimization
 
 ![A Next.js CI pipeline restoring, building and saving a persistent Turbopack cache](/images/blog/nextjs-turbopack-build-cache-ci-guide.png)
 
+*Updated January 1, 2027: this guide used to say the build cache was opt-in. The Next.js documentation lists it as on by default since 16.3.0, so the setup and rollout steps below have changed. Next.js 16.5 also cleans up old cache entries by default.*
+
 A slow Next.js build is easy to tolerate once.
 
 It becomes expensive when every pull request, preview environment and production release repeats work that the previous run already completed. Engineers wait for feedback, fixes queue behind CI, and a small change inherits the cost of compiling the entire application again.
 
-Next.js 16.3 gives teams a more direct way to address that problem. The release makes Turbopack's persistent filesystem cache available to `next build`, so a later build can restore previously computed compiler work instead of starting cold. The [official Next.js 16.3 release](https://nextjs.org/blog/next-16-3) shipped on August 3, 2026, after the feature had been previewed and hardened earlier in the summer.
+Next.js 16.3 gives teams a more direct way to address that problem. The release turns on Turbopack's persistent filesystem cache for `next build`, so a later build can restore previously computed compiler work instead of starting cold. The [official Next.js 16.3 release](https://nextjs.org/blog/next-16-3) shipped on August 3, 2026.
+
+The catch is in CI. The cache lives on disk, and a hosted runner starts with an empty one. Unless your workflow saves and restores it, every build writes a cache that nothing ever reads.
 
 This is not the same as caching npm downloads, application data or a deployed page. It is a **compiler cache**. Treating those layers as interchangeable is how teams create confusing workflows and unsafe invalidation rules.
 
@@ -33,7 +37,7 @@ The practical goal is simple: make repeated builds faster while keeping every pr
 
 Turbopack is incremental. It models compilation as many connected units of work and tracks which inputs each unit depends on. If the inputs are unchanged, the result can be reused rather than recomputed.
 
-Before persistent caching, much of that reuse ended when the process exited. A clean CI runner therefore lost the work at the end of every job. The filesystem cache serializes reusable compiler state into the `.next` directory, allowing another `next build` to restore it.
+Before persistent caching, much of that reuse ended when the process exited. A clean CI runner therefore lost the work at the end of every job. The filesystem cache saves reusable compiler state to `.next/cache/turbopack`, allowing another `next build` to restore it.
 
 The Next.js team's [Turbopack 16.3 announcement](https://nextjs.org/blog/next-16-3-turbopack) is careful about the result: there is no universal speedup. The benefit depends on the application graph, the changed files and how much prior work can be reused. Their examples show why measurement must happen on your repository rather than becoming a copied marketing number.
 
@@ -71,27 +75,36 @@ A deployment artifact is an output intended to be tested or released. A build ca
 
 Never deploy a restored `.next` directory without running the current commit's build. Restore cache state, run `next build`, test the new output, and deploy only that output.
 
-## Enable It as an Explicit Production Experiment
+## It Is On by Default, so Decide Whether to Keep It
 
-Next.js 16.3 uses Turbopack by default for production builds, but persistent caching for `next build` remains opt-in. The current [filesystem cache configuration reference](https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopackFileSystemCache) places the build flag under `experimental`:
+Since Next.js 16.3.0, `next build` with Turbopack writes the filesystem cache without any configuration. The [filesystem cache reference](https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopackFileSystemCache) lists `turbopackFileSystemCacheForBuild` with a default of `true`, so you can delete an old line that sets it to `true`.
+
+The setting you may still need is the opt-out:
 
 ```ts
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   experimental: {
-    turbopackFileSystemCacheForBuild: true,
+    turbopackFileSystemCacheForBuild: false,
   },
 };
 
 export default nextConfig;
 ```
 
-That namespace is useful information. The framework release is stable; this production cache flag is still a feature that needs repository-specific validation and an easy rollback.
+Use it in two cases:
 
-Enable it in a small pull request with no unrelated application changes. This gives the team a clean before-and-after comparison and makes disabling it a one-line revert if the environment exposes a cache problem.
+- **Your build environment never keeps `.next/cache`.** The documentation recommends `false` here, because the build would otherwise spend time writing a cache that nobody reads. Container builds without a cache mount are the common example.
+- **You suspect the cache is causing a bad build.** Turning it off is a one-line change that helps you confirm or rule it out.
+
+The option still sits under `experimental`, so check the reference when you upgrade.
 
 Also confirm that the build is actually using Turbopack. A project that explicitly runs `next build --webpack`, or depends on a webpack plugin without a Turbopack alternative, will not receive this cache behavior.
+
+### Cleanup is on by default in 16.5
+
+A cache that only grows becomes slow to upload and restore. Next.js 16.4 added an experimental garbage collector, and [since 16.5 it is on by default](https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopackGc). It removes work that is no longer reachable from memory and from the persistent cache, for both `next dev` and `next build`. Keep tracking the archive size in CI anyway, since your cache keys decide how many copies you store.
 
 ## Persist the Right Directory in CI
 
@@ -218,19 +231,19 @@ Archive download and decompression can cost more than recomputing a small projec
 
 ### Mixing the experiment with a framework upgrade
 
-Upgrade to Next.js 16.3, validate the ordinary clean build, and then enable persistence. Two separate changes make regressions and rollback much easier to reason about.
+Upgrade Next.js first and validate clean builds. Then add the CI cache step in a separate pull request. Two separate changes make regressions and rollback much easier to reason about.
 
 ## A Seven-Step Rollout Plan
 
 Use this plan for one application before standardizing the pattern across a monorepo or company.
 
 1. **Capture five clean build baselines.** Record each build phase and total duration.
-2. **Upgrade and validate Next.js 16.3.** Keep the persistent build flag off for the first comparison.
-3. **Enable the flag in a dedicated change.** Confirm Turbopack is the active bundler.
+2. **Upgrade to a patched Next.js 16 release.** Do not stop at 16.3: the [December security release](/blog/nextjs-december-2026-security-release-16-5) covers every 16.x version before 16.5.2. Validate clean builds first.
+3. **Check your config.** Look for an old `turbopackFileSystemCacheForBuild` line, and confirm Turbopack is the active bundler.
 4. **Persist only `.next/cache`.** Partition the key by runtime, dependencies and configuration.
 5. **Run the correctness matrix.** Compare cached and clean builds for source, style, route, dependency and environment changes.
 6. **Observe for one release cycle.** Track cache size, restore time, build failures and total feedback time.
-7. **Document rollback.** One owner should know how to disable the flag, clear the cache and force a clean production build.
+7. **Document rollback.** One owner should know how to set the flag to `false`, clear the cache and force a clean production build.
 
 If the application is already struggling with slow or fragile releases, a broader [SaaS MVP audit](/saas-mvp-audit) can identify whether compilation is the real constraint or merely the most visible one.
 
@@ -241,6 +254,12 @@ The value of a persistent build cache is not a nicer benchmark screenshot. It is
 Teams should be able to ship a small fix, receive CI results sooner and still trust that the current commit produced the deployed artifact. That requires a precise cache boundary, explicit invalidation inputs, clean-build comparisons and a rollback path.
 
 Next.js 16.3 makes the compiler work reusable. The engineering task is to make that reuse observable and disposable. If deleting the cache always returns the system to a correct build, the optimization remains an optimization instead of becoming hidden infrastructure debt.
+
+## Related Reading
+
+- [Next.js Turbopack Chunking: Tune Bytes, Requests, and Cache Reuse](/blog/nextjs-turbopack-chunking-saas-performance)
+- [Next.js December 15 Security Release: Upgrade to 16.5.2 or 15.5.31](/blog/nextjs-december-2026-security-release-16-5)
+- [Next.js 16 App Router Caching Changes](/blog/nextjs-16-app-router-caching-changes-saas)
 
 ## Next Step
 

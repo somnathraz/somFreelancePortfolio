@@ -222,3 +222,9 @@ The title and description rewrites have not raised CTR. Most of these pages also
 - metaTitle: "Workers AI Model Retirement Nov 20: What to Change" → "Workers AI Model Deprecation: Fix 410 Error 5028" (48)
 - description: "Cloudflare retires 24 Workers AI models on Nov 20, 2026, and calls then fail with HTTP 410. Find affected calls, pick replacements and verify before the cutoff." → "Cloudflare Workers AI retired 24 models on November 20, 2026. Calls to them fail with HTTP 410 and error 5028. See the full list and each replacement." (150)
 - `updated` → 2027-01-01; URL and `date` unchanged. validate:blog passed.
+
+**4. /blog/nextjs-turbopack-build-cache-ci-guide: low CTR and version drift (1 / 145 / 0.7% / 9.2).** Queries: none shown by Search Console.
+- The post said the build cache is opt-in; the Next.js docs list it as on by default since 16.3.0, with cleanup on by default since 16.5. Added Related Reading. Source: Next.js config reference and 16.3 Turbopack post.
+- metaTitle: "Next.js Turbopack Build Cache: A Practical CI Guide" → "Next.js Turbopack Build Cache in CI: Setup and Cache Keys" (57)
+- description: "Use Next.js 16.3's Turbopack build cache safely in CI: choose cache keys, measure warm builds, prevent stale outputs, and keep a clean-build escape hatch." → "The Turbopack build cache is on by default since Next.js 16.3, but CI must persist .next/cache. Set it up, pick safe cache keys, measure it, or opt out." (152)
+- `updated` → 2027-01-01; URL and `date` unchanged. validate:blog passed.
