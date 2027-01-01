@@ -125,3 +125,88 @@ Rule: 80+ impressions, position 3–12, CTR under 2%, not changed in the last 30
 - Nothing committed, pushed or deployed.
 
 Check on Jan 1: deploy status of both runs; then CTR for the 11 pages above. github-actions-ubuntu-latest-26-04-migration becomes eligible after ~Dec 12 and is the biggest opportunity (1,907 impressions).
+
+## 2027-01-01 (scheduled run)
+
+Search Console, last 28 days (Dec 3 – Dec 30): **30 clicks, 12K impressions, 0.2% CTR, average position 15.3.** Previous run (Nov 2 – Nov 29): 61 clicks, 11.6K impressions, 0.5% CTR, position 14.2. Clicks halved on flat impressions. The ubuntu-latest guide accounts for 10 of the 31 lost clicks (19 → 9) as its migration window closed; chrome-unload lost 6 and vercel-deployment-retention 4. The daily chart shows impressions dropping sharply after the first days of December and staying lower.
+
+### Top 40 pages (clicks / impressions / CTR / position)
+
+| # | Page | Clicks | Impr. | CTR | Pos. |
+| --- | --- | --- | --- | --- | --- |
+| 1 | /blog/github-actions-ubuntu-latest-26-04-migration | 9 | 1,542 | 0.6% | 8.0 |
+| 2 | /templates | 3 | 35 | 8.6% | 10.6 |
+| 3 | / | 3 | 30 | 10% | 4.9 |
+| 4 | /blog/polinrider-github-repo-poisoning-check | 2 | 42 | 4.8% | 12.7 |
+| 5 | /blog/chrome-unload-event-migration | 1 | 1,178 | 0.1% | 17.5 |
+| 6 | /blog/vercel-deployment-retention-rollback-plan | 1 | 836 | 0.1% | 12.3 |
+| 7 | /blog/github-actions-execution-policies-saas | 1 | 394 | 0.3% | 16.0 |
+| 8 | /blog/github-app-token-format-migration | 1 | 266 | 0.4% | 12.7 |
+| 9 | /blog/node-tar-8-security-advisories-december-2026 | 1 | 207 | 0.5% | 5.6 |
+| 10 | /blog/better-auth-november-2026-security-release | 1 | 165 | 0.6% | 16.6 |
+| 11 | /blog/nextjs-turbopack-build-cache-ci-guide | 1 | 145 | 0.7% | 9.2 |
+| 12 | /blog/mongoose-sanitizefilter-security-advisories-november-2026 | 1 | 133 | 0.8% | 9.8 |
+| 13 | /blog/gpt-6-sol-luna-saas-model-routing | 1 | 116 | 0.9% | 7.2 |
+| 14 | /blog/pnpm-12-global-virtual-store-advisory | 1 | 95 | 1.1% | 8.5 |
+| 15 | /labs/traps/url-shortener-core-design | 1 | 54 | 1.9% | 16.7 |
+| 16 | /blog/openai-decisions-api-saas-routing | 1 | 13 | 7.7% | 6.8 |
+| 17 | demo.somanathkhadanga.com/ | 1 | 5 | 20% | 4.6 |
+| 18 | /blog/nodejs-26-saas-production-upgrade | 0 | 1,732 | 0% | 21.1 |
+| 19 | /blog/cloudflare-workers-ai-model-retirement-november-2026 | 0 | 396 | 0% | 7.3 |
+| 20 | /blog/nodejs-november-2026-security-release-http2-tls | 0 | 381 | 0% | 26.6 |
+| 21 | /blog/npm-release-control-oidc-dist-tags | 0 | 338 | 0% | 25.1 |
+| 22 | /blog/openai-gpt-5-o3-retirement-migration | 0 | 300 | 0% | 8.1 |
+| 23 | /blog/claude-sonnet-4-5-retirement-migration | 0 | 270 | 0% | 7.4 |
+| 24 | /blog/double-booked-seat-booking-race-condition | 0 | 223 | 0% | 10.2 |
+| 25 | /blog/saas-background-jobs-queue-cron-workflow | 0 | 213 | 0% | 17.9 |
+| 26 | /blog/openai-aws-bedrock-ai-saas-provider-shift | 0 | 191 | 0% | 9.1 |
+| 27 | /blog/prisma-accelerate-retirement-migration | 0 | 191 | 0% | 12.7 |
+| 28 | /blog/ai-saas-fraud-abuse-controls | 0 | 189 | 0% | 16.7 |
+| 29 | /blog/vercel-websockets-realtime-saas | 0 | 184 | 0% | 19.0 |
+| 30 | /blog/react-19-3-saas-upgrade-guide | 0 | 173 | 0% | 16.8 |
+| 31 | /tools/saas-mvp-cost-calculator | 0 | 126 | 0% | 36.1 |
+| 32 | /blog/regional-ai-inference-data-residency-saas | 0 | 104 | 0% | 12.8 |
+| 33 | /services/nextjs-development | 0 | 100 | 0% | 44.7 |
+| 34 | /blog/production-ready-saas-mvp | 0 | 93 | 0% | 17.2 |
+| 35 | /blog/nextjs-avif-windows-rce-exposure-audit | 0 | 89 | 0% | 15.4 |
+| 36 | /blog/kubernetes-node-swap-saas-production | 0 | 83 | 0% | 16.5 |
+| 37 | /blog/freelancer-vs-agency-saas-development | 0 | 76 | 0% | 15.9 |
+| 38 | /blog/what-to-audit-in-a-vibe-coded-mvp-before-real-users-see-it | 0 | 73 | 0% | 18.8 |
+| 39 | /blog/openai-gpt-4o-gpt-4-1-shutdown-january-2027 | 0 | 71 | 0% | 7.7 |
+| 40 | /labs/traps/payments-double-charge | 0 | 57 | 0% | 11.3 |
+
+Top queries: ubuntu-latest github actions (58 impr., pos. 9.7), vercel rollback (52, 30.3), github actions ubuntu-latest (48, 10.9), saas mvp cost calculator (47, 27.1), ghsa-288g-9q44-phgg (39, 8.1), npm tar (35, 6.3), node 26 lts (35, 23.7). All had 0 clicks.
+
+### Candidate screen
+
+- Fit the low-CTR rule and changed: ubuntu-latest, cloudflare-workers-ai, turbopack-build-cache, gpt-6-sol-luna. All four also had outdated facts.
+- Changed for version drift only: nodejs-26 (pos. 21.1), prisma-accelerate (pos. 12.7).
+- Fit the numbers, skipped: double-booked-seat (223 / 10.2; only one query shown, so a rewrite would be guesswork, and the six-page cap was used); changed or published since Dec 2: openai-gpt-5-o3, openai-aws-bedrock, claude-sonnet-4-5, node-tar-8, mongoose, pnpm-12.
+
+### Results of earlier changes
+
+The Nov 17 commit `62d1b2a` is in the history of origin/main, so the Dec 1 note that those nine changes were never committed was wrong. This is a real "after" reading for them. Bedrock and regional-ai went live on Dec 2.
+
+| Page | Nov 2–29 (clicks / impr. / CTR / pos.) | Dec 3–30 |
+| --- | --- | --- |
+| chrome-unload-event-migration | 7 / 1,181 / 0.6% / 10.8 | 1 / 1,178 / 0.1% / 17.5 |
+| vercel-deployment-retention-rollback-plan | 5 / 704 / 0.7% / 10.1 | 1 / 836 / 0.1% / 12.3 |
+| github-actions-execution-policies-saas | 3 / 509 / 0.6% / 13.8 | 1 / 394 / 0.3% / 16.0 |
+| nodejs-26-saas-production-upgrade | 2 / 2,277 / 0.1% / 16.8 | 0 / 1,732 / 0% / 21.1 |
+| react-19-3-saas-upgrade-guide | 1 / 191 / 0.5% / 16.4 | 0 / 173 / 0% / 16.8 |
+| github-app-token-format-migration | 0 / 288 / 0% / 11.5 | 1 / 266 / 0.4% / 12.7 |
+| vercel-websockets-realtime-saas | 0 / 135 / 0% / 20.3 | 0 / 184 / 0% / 19.0 |
+| npm-release-control-oidc-dist-tags | 0 / 286 / 0% / 27.6 | 0 / 338 / 0% / 25.1 |
+| /tools/saas-mvp-cost-calculator | 0 / 181 / 0% / 48.3 | 0 / 126 / 0% / 36.1 |
+| openai-aws-bedrock-ai-saas-provider-shift | 0 / 284 / 0% / 7.3 | 0 / 191 / 0% / 9.1 |
+| regional-ai-inference-data-residency-saas | 0 / 111 / 0% / 10.4 | 0 / 104 / 0% / 12.8 |
+
+The title and description rewrites have not raised CTR. Most of these pages also lost position, which would lower CTR anyway, so the data cannot separate the two effects. Ranking looks like the bigger problem than the snippet.
+
+### Changes
+
+**1. /blog/nodejs-26-saas-production-upgrade: version drift (0 / 1,732 / 0% / 21.1).** Queries: node 26 lts; latest lts version of node.js december 2026; node.js 26 breaking changes from node 24.
+- The post named 26.13.1 as the minimum safe version. 26.15.1 (Dec 17) fixes the critical JSON.parse() bug CVE-2026-143945 that affects earlier 26.x. Updated the patch section, support table, FAQ and checklist. Sources: nodejs.org advisories and release index, nodejs/Release schedule.
+- metaTitle: unchanged, "Node.js 26 Breaking Changes and LTS Upgrade Plan"
+- description: "Node.js 26 is LTS. Breaking changes from Node 24 (native addons, libatomic, stream internals), the patch to deploy, and a tested upgrade and rollback plan." → "Node.js 26 is LTS, and 26.15.1 is the minimum safe version. Breaking changes from Node 24, a step-by-step upgrade plan, tests and rollback." (139)
+- `updated` → 2027-01-01; URL and `date` unchanged. validate:blog passed.

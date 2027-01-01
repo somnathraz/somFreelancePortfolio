@@ -1,9 +1,9 @@
 ---
 title: 'Node.js 26 Is Now LTS: A SaaS Production Upgrade Plan'
 metaTitle: "Node.js 26 Breaking Changes and LTS Upgrade Plan"
-description: "Node.js 26 is LTS. Breaking changes from Node 24 (native addons, libatomic, stream internals), the patch to deploy, and a tested upgrade and rollback plan."
+description: "Node.js 26 is LTS, and 26.15.1 is the minimum safe version. Breaking changes from Node 24, a step-by-step upgrade plan, tests and rollback."
 date: '2026-07-27'
-updated: '2026-11-12'
+updated: '2027-01-01'
 author: Somanath Khadanga
 category: Production Readiness
 tags:
@@ -21,12 +21,12 @@ faq:
   - question: "Do I have to leave Node.js 24 right away?"
     answer: "No. Node.js 24 moved to Maintenance LTS on October 20, 2026 and is scheduled to receive critical fixes until April 30, 2028. Teams on Node.js 22 have less time: its end of life is April 30, 2027."
   - question: "Which Node.js 26 version should I deploy?"
-    answer: "Use the newest 26.x patch, and nothing older than 26.13.1, which contains the November 11, 2026 security fixes on top of the October 21 ones."
+    answer: "Use the newest 26.x patch, and nothing older than 26.15.1. That release, from December 17, 2026, fixes a critical JSON.parse() memory corruption bug that affects earlier 26.x versions."
 ---
 
 ![Two Node.js runtime paths passing through a production validation gateway](/images/blog/nodejs-26-saas-production-upgrade.png)
 
-*Updated November 1, 2026: Node.js 26 is now Active LTS. This guide was first published in July, when 26 was still the Current line and the advice was "test now, wait for LTS". That wait is over.*
+*Updated January 1, 2027: the minimum safe version is now **26.15.1**. Earlier 26.x releases, including the 26.13.1 this guide used to recommend, have a [critical `JSON.parse()` bug](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability). If you already moved to Node.js 26, check your running version first.*
 
 Node.js 26 became a Long Term Support release on October 28, 2026. The [Node.js 26.13.0 release notes](https://nodejs.org/en/blog/release/v26.13.0) mark the transition under the codename "Lithium" and say the line will receive updates through the end of April 2029.
 
@@ -42,7 +42,7 @@ The LTS release itself contains no new behavior. According to the release notes,
 
 What the promotion does change is the support picture. The [Node.js Release Working Group schedule](https://github.com/nodejs/Release) now lists:
 
-| Line | Status (November 2026) | End of life |
+| Line | Status (January 2027) | End of life |
 | --- | --- | --- |
 | Node.js 26 "Lithium" | Active LTS since October 28, 2026 | April 30, 2029 |
 | Node.js 24 "Krypton" | Maintenance LTS since October 20, 2026 | April 30, 2028 |
@@ -50,10 +50,10 @@ What the promotion does change is the support picture. The [Node.js Release Work
 
 Two practical consequences follow:
 
-- **Teams on Node.js 22** have six months of support left. They should plan to move this quarter, and going straight to 26 avoids doing the work twice.
+- **Teams on Node.js 22** have four months of support left. They should move this quarter, and going straight to 26 avoids doing the work twice.
 - **Teams on Node.js 24** are not in a hurry. Maintenance LTS still gets critical and security fixes, but new improvements now land on 26. A planned move in the next few months is reasonable.
 
-The schedule also changes from Node.js 27 onward. The project has started a 27.x Alpha line, and from 27 every major version will become LTS, with one release a year. Node.js 26 is the last line under the old odd/even model, so the habit of skipping odd numbers will stop applying.
+The schedule also changes from Node.js 27 onward. A 27.x Alpha line is already publishing builds, with 27.0.0 scheduled for April 2027. From 27 every major version will become LTS, with one release a year. Node.js 26 is the last line under the old odd/even model, so the habit of skipping odd numbers will stop applying.
 
 ---
 
@@ -110,15 +110,27 @@ The 26.0.0 notes also list changes that rarely matter but are hard to debug when
 
 ## Which Node.js 26 Patch to Deploy
 
-"Node.js 26" is not a complete security decision. The [October 21, 2026 security release](https://nodejs.org/en/blog/vulnerability/october-2026-security-releases) fixed ten vulnerabilities across the 22, 24 and 26 lines, including four rated high. Among them are an out-of-bounds write in the bundled Brotli decoder and TLS identity checks that could accept unusual IP address spellings. The fixed versions are 26.12.1, 24.22.1 and 22.23.4.
+As of January 1, 2027, the latest Node.js 26 LTS release is **26.15.1**, published on December 17, 2026. Treat it as the minimum, not just the newest option.
 
-**Update, November 12:** a newer [security release on November 11](https://nodejs.org/en/blog/vulnerability/november-2026-security-releases) fixed 16 more CVEs, mostly in HTTP/2 and TLS. The current patched versions are 26.13.1, 24.22.3 and 22.23.5. See [the November 11 brief](/blog/nodejs-november-2026-security-release-http2-tls) for who is exposed. The Brotli out-of-bounds write from October (CVE-2026-111497) was added to CISA's Known Exploited Vulnerabilities catalog on October 27, so those fixes matter too.
+"Node.js 26" on its own is not a security decision. The line has had four rounds of security fixes since October:
+
+| Date | Fixed in | What it fixed |
+| --- | --- | --- |
+| December 17, 2026 | 26.15.1 | [CVE-2026-143945](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability), a critical memory corruption bug in `JSON.parse()` |
+| December 9, 2026 | 26.15.0, 24.24.0, 22.24.0 | [17 CVEs](https://nodejs.org/en/blog/vulnerability/december-2026-security-releases), four of them high severity |
+| November 11, 2026 | 26.13.1, 24.22.3, 22.23.5 | [16 CVEs](https://nodejs.org/en/blog/vulnerability/november-2026-security-releases), mostly in HTTP/2 and TLS |
+| October 21, 2026 | 26.12.1, 24.22.1, 22.23.4 | [Ten vulnerabilities](https://nodejs.org/en/blog/vulnerability/october-2026-security-releases), including a Brotli out-of-bounds write later added to CISA's exploited list |
+
+The December 17 bug deserves attention because it is specific to the newer line. Node.js 22 and 24 use an older V8 and are not affected, so a team that upgraded early and then stopped patching is more exposed than one that stayed on 24. An attacker who can send JSON to the app can crash the process, and the advisory says a code execution exploit was reproduced. Catching the `SyntaxError` does not help. The [December security brief](/blog/nodejs-december-2026-security-release) covers who is exposed and what researchers have shown since.
+
+It is also easy to miss: 26.15.1 shipped as a regular release, so update tools may not label it as a security fix.
 
 So:
 
-- deploy the newest 26.x patch, and never anything older than 26.13.1;
-- if you stay on 24 for now, make sure you run 24.22.3 or later;
-- pin the major version, not an early patch, so security updates keep arriving through your normal update process.
+- deploy the newest 26.x patch, and never anything older than 26.15.1;
+- if you stay on 24 for now, run 24.24.0 or later; on 22, run 22.24.0 or later;
+- pin the major version, not an early patch, so security updates keep arriving through your normal update process;
+- check `node --version` inside running services, because a cached base image or CI tool cache can still hold an older 26.x.
 
 ---
 
@@ -225,7 +237,7 @@ No. Node.js 24 moved to Maintenance LTS on October 20, 2026 and is scheduled to 
 
 ### Which Node.js 26 version should I deploy?
 
-Use the newest 26.x patch, and nothing older than 26.13.1, which contains the November 11, 2026 security fixes on top of the October 21 ones.
+Use the newest 26.x patch, and nothing older than 26.15.1. That release, from December 17, 2026, fixes a critical JSON.parse() memory corruption bug that affects earlier 26.x versions.
 
 ### Should I enable the Permission Model as part of this upgrade?
 
@@ -240,7 +252,7 @@ Not as a side effect. Node's [Permission Model](https://nodejs.org/api/permissio
 - [ ] CI runs on 24 and 26, including the production and container builds.
 - [ ] Native dependencies work on the production OS and architecture; `libatomic` is present if needed.
 - [ ] Deprecation warnings have owners and outcomes.
-- [ ] The deployed version is 26.13.1 or newer.
+- [ ] The deployed version is 26.15.1 or newer.
 - [ ] Baseline metrics are recorded and the running version is visible in diagnostics.
 - [ ] A canary, rollback thresholds and the last known-good artifact are ready.
 
@@ -256,4 +268,4 @@ Not as a side effect. Node's [Permission Model](https://nodejs.org/api/permissio
 
 ## Next Step
 
-Teams on Node.js 22 should schedule this upgrade now; teams on 24 can plan it calmly over the next few months. Either way, start with the runtime inventory and a baseline. If that exercise shows unclear deployment ownership, missing metrics or no reliable rollback, those gaps are the real risk, and a focused [production readiness upgrade](/services/production-readiness-upgrade) can turn them into a repeatable release process before the next runtime change.
+Teams already on Node.js 26 should confirm every service runs 26.15.1 or newer today. Teams on Node.js 22 should schedule this upgrade now; teams on 24 can plan it calmly over the next few months. Either way, start with the runtime inventory and a baseline. If that exercise shows unclear deployment ownership, missing metrics or no reliable rollback, those gaps are the real risk, and a focused [production readiness upgrade](/services/production-readiness-upgrade) can turn them into a repeatable release process before the next runtime change.
