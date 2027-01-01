@@ -1,10 +1,10 @@
 ---
-title: "Claude Sonnet 4.5 Retires November 30: A SaaS Migration Guide"
-metaTitle: "Claude Sonnet 4.5 Retirement: Migrate Before November 30"
-description: "Claude Sonnet 4.5 is retired on November 30, 2026. Find every call, fix the 400 errors in Sonnet 5.5, re-budget tokens, test, and roll out safely."
+title: "Claude Sonnet 4.5, Opus 4.1 and Opus 4.5 Retirement Dates: A SaaS Migration Guide"
+metaTitle: "Claude Sonnet 4.5 Retirement, Plus Opus 4.1 and 4.5 Dates"
+description: "Claude Sonnet 4.5 retirement dates for the Claude API and Bedrock, plus Opus 4.1 (January 8) and Opus 4.5 (January 22). Find every call, fix errors, test."
 primaryKeyword: "claude sonnet 4.5 retirement"
 date: "2026-11-20"
-updated: "2026-11-26"
+updated: "2027-01-01"
 author: "Somanath Khadanga"
 readTime: "10 min read"
 category: "AI SaaS"
@@ -27,9 +27,19 @@ faq:
 
 ![Diagram of an application's AI calls moving from a retiring Claude model to its replacement through test and rollout steps](/images/blog/claude-sonnet-4-5-retirement-migration.png)
 
+**Updated January 1, 2027.** Two more Claude models stop working this month, and the dates depend on where you call them:
+
+| Model | Claude API and other Anthropic-operated platforms | Amazon Bedrock |
+| --- | --- | --- |
+| Claude Opus 4.1 | Already retired | **January 8, 2027** (us-east-1, us-east-2, us-west-2) |
+| Claude Opus 4.5 | **January 22, 2027** | May 23, 2027 |
+| Claude Sonnet 4.5 | Retired November 30, 2026 | April 8, 2027 (April 27 in GovCloud) |
+
+If you use Opus 4.1 on Bedrock, go to the section "Claude Opus 4.1 on Bedrock ends January 8, 2027" below. The rest of this guide was written for the Sonnet 4.5 move in November, and its steps apply to the other two models as well.
+
 Claude Sonnet 4.5 has a shutdown date. [Anthropic's model deprecations page](https://platform.claude.com/docs/en/about-claude/model-deprecations) lists `claude-sonnet-4-5-20250929` as deprecated since September 30, 2026, with retirement on **November 30, 2026**. The recommended replacement is `claude-sonnet-5-5`. After retirement, in Anthropic's words, "Requests to retired models fail."
 
-That leaves less than two weeks. The tempting fix is a one-line model ID change. For many SaaS codebases that change returns 400 errors straight away, because Sonnet 5.5 rejects several request settings that were normal on Sonnet 4.5. It also thinks by default, uses a tokenizer that produces more tokens for the same text, and handles tool calls differently.
+When this guide was first published, that left less than two weeks. The tempting fix is a one-line model ID change. For many SaaS codebases that change returns 400 errors straight away, because Sonnet 5.5 rejects several request settings that were normal on Sonnet 4.5. It also thinks by default, uses a tokenizer that produces more tokens for the same text, and handles tool calls differently.
 
 This guide covers who is affected, what to change, how to test it, and how to roll out before the cutoff.
 
@@ -163,17 +173,34 @@ After November 30, that rollback target is gone on Anthropic-operated platforms.
 
 Any fallback chain that lists Sonnet 4.5 as a backup needs the same fix before the date.
 
-## Next on the list: Claude Opus 4.5 retires January 22, 2027
+## Claude Opus 4.1 on Bedrock ends January 8, 2027
 
-*Added November 26, 2026.* On November 23, Anthropic notified developers that Claude Opus 4.5 is deprecated. The [deprecations page](https://platform.claude.com/docs/en/about-claude/model-deprecations) lists `claude-opus-4-5-20251101` for retirement on **January 22, 2027**, with `claude-opus-5-5` as the recommended replacement. The retirement also covers `claude-opus-4-5`, the same model's ID without a date. As with Sonnet 4.5, the date applies to Anthropic-operated platforms; check Bedrock and Google-managed Google Cloud separately.
+*Added January 1, 2027.* AWS's [list of models with an end date](https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle-legacy.html) gives Claude Opus 4.1 (`anthropic.claude-opus-4-1-20250805-v1:0`) until January 8 in us-east-1, us-east-2 and us-west-2. On or soon after that date, requests fail. AWS says it will not move you to a newer model automatically.
 
-If you are already doing the Sonnet work, fold Opus 4.5 into the same inventory now rather than running a second project in January:
+Search for the ID with and without a regional prefix such as `us.`, and check inference profiles, Terraform files and database settings too:
+
+```bash
+git grep -nE "claude-opus-4-1|claude-opus-4\.1|opus-4-1" -- . ':!*.lock'
+```
+
+Then choose a replacement that is active in your region. Two things to check before you pick Claude Opus 5.6:
+
+- **Region prefix.** Its Bedrock ID is `global.anthropic.claude-opus-5-6`, and the `global` prefix lets AWS process requests anywhere in the world. If you promised customers that data stays in one region, [check which prefixes the model accepts](https://platform.claude.com/docs/en/models/opus-5-6/migration-guide#use-the-claude-opus-5-6-model-id) first.
+- **Data retention.** It requires 30-day data retention unless your organization is eligible for an exception, and this applies on cloud platforms too. If that conflicts with a customer contract, look at Claude Opus 5.5 instead.
+
+January 8 also matters if you still use Sonnet 4.5 on Bedrock. It enters what AWS calls public extended access that day in commercial regions. The model keeps working for active users until April 8, but AWS says to expect higher pricing in that period.
+
+## Claude Opus 4.5 retires January 22, 2027
+
+*Added November 26, 2026; replacement updated January 1, 2027.* On November 23, Anthropic notified developers that Claude Opus 4.5 is deprecated. The [deprecations page](https://platform.claude.com/docs/en/about-claude/model-deprecations) lists `claude-opus-4-5-20251101` for retirement on **January 22, 2027**, with `claude-opus-5-6` or `claude-opus-5-5` as the replacement. Anthropic now suggests Opus 5.6 first, and Opus 5.5 if you can't meet the newer model's data retention requirement. The retirement also covers `claude-opus-4-5`, the same model's ID without a date. As with Sonnet 4.5, the date applies to Anthropic-operated platforms. Bedrock lists May 23, 2027; check Google-managed Google Cloud separately.
+
+Find every call first:
 
 ```bash
 git grep -nE "claude-opus-4-5|claude-opus-4\.5|opus-4-5" -- . ':!*.lock'
 ```
 
-Most of the request changes are the same ones covered above. The [Claude Opus 5.5 migration guide](https://platform.claude.com/docs/en/models/opus-5-5/migration-guide#migrating-from-claude-opus-45) says a request to `claude-opus-5-5` must not send thinking budgets or `thinking: {"type": "disabled"}`, `temperature`, `top_p`, `top_k`, assistant prefill, or forced `tool_choice`. Each of these returns a 400 error. For code coming from Opus 4.5, the guide also lists:
+Most of the request changes are the same ones covered above. The details below are for Opus 5.5. Most also apply to Opus 5.6, which has [its own list](https://platform.claude.com/docs/en/models/opus-5-6/migration-guide#migrating-from-claude-opus-45). The [Claude Opus 5.5 migration guide](https://platform.claude.com/docs/en/models/opus-5-5/migration-guide#migrating-from-claude-opus-45) says a request to `claude-opus-5-5` must not send thinking budgets or `thinking: {"type": "disabled"}`, `temperature`, `top_p`, `top_k`, assistant prefill, or forced `tool_choice`. Each of these returns a 400 error. For code coming from Opus 4.5, the guide also lists:
 
 - move from `client.beta.messages.create()` to `client.messages.create()`, and drop the `effort-2025-11-24`, `fine-grained-tool-streaming-2025-05-14` and `interleaved-thinking-2025-05-14` beta headers;
 - change `output_format` to `output_config.format` for structured outputs;
