@@ -1,0 +1,144 @@
+---
+title: "NIST Cuts Off P-256 and Ed25519 After 2027: What SaaS Teams Should Check First"
+metaTitle: "NIST Deprecates P-256 and Ed25519: A SaaS Checklist"
+description: "NIST now deprecates P-256 and Ed25519 and disallows new use after 2027. Chrome acts sooner, on March 15. Check your certificates, JWTs, SSH keys and passkeys."
+primaryKeyword: "P-256 and Ed25519 deprecated"
+date: "2027-01-01"
+updated: "2027-01-01"
+author: "Somanath Khadanga"
+readTime: "6 min read"
+category: "Security"
+tags:
+  - post-quantum cryptography
+  - TLS certificates
+  - JWT signing
+  - SaaS security
+  - compliance
+shareImage: "/images/blog/nist-p-256-ed25519-deprecation-saas-checklist.png"
+relatedService: "/services/production-readiness-upgrade"
+---
+
+![Calm illustration of a desk with a ring of old keys, a new larger key, a certificate with a seal and a wall calendar](/images/blog/nist-p-256-ed25519-deprecation-saas-checklist.png)
+
+Two of the most common key types on the web now have an end date. On December 30, 2026, NIST, the US standards body, [deprecated P-256 and Ed25519](https://csrc.nist.gov/News/2026/accelerating-cryptographic-algorithm-transition). Creating new signatures or keys with them is disallowed after December 31, 2027.
+
+Your product probably uses at least one of them: in HTTPS certificates, login tokens, SSH keys or passkeys. Nothing stops working today, and neither NIST nor the other agencies describe an attack on a live system. But one related deadline is only ten weeks away. On March 15, Chrome starts showing a full-page warning on sites whose certificate comes from a P-256 certificate authority. Check that first.
+
+## What Changed
+
+NIST's [new timeline page](https://csrc.nist.gov/projects/crypto-transitions/timelines) replaces its earlier guidance:
+
+| Algorithm | Now | Next change |
+| --- | --- | --- |
+| P-256 and Ed25519 (JWT names: ES256, EdDSA) | Deprecated | New use disallowed after December 31, 2027 |
+| P-384, P-521, and RSA with 2048 bits or more | Acceptable | Deprecated after December 31, 2028; disallowed after 2032 |
+| HMAC with SHA-256 (HS256), AES | Acceptable | None scheduled |
+
+"Deprecated" means you may still use it, but you accept some risk. After the cutoff, checking signatures made earlier is still allowed.
+
+NIST gives two reasons: progress toward quantum computers, and recent mathematical results from US AI labs. A [joint statement](https://www.nist.gov/news-events/news/usg-follow-joint-statement-post-quantum-cryptography) with the NSA, CISA and two White House and intelligence offices asks companies to move faster. It names DSA, old Diffie-Hellman groups and pairing-based cryptography as the most urgent. Few SaaS products use those directly, but an old VPN might.
+
+## Who Has to Act
+
+**These dates are not a law for every company.** They set what NIST approves. They reach you through contracts, FIPS requirements and customer security reviews, so they matter most if you sell to US government, healthcare, finance or large enterprises.
+
+Chrome's date is different. It applies to any public website, whoever your customers are.
+
+## What to Do Today
+
+### 1. Check your certificate chain before March 15
+
+[Chrome's rule](https://blog.google/security/keeping-https-connections-safe-in-chrome/) is about the certificate authority's key, not your own. Run this in an empty folder, and repeat it for each domain, including API, admin and customer domains:
+
+```bash
+HOST=app.example.com
+openssl s_client -connect "$HOST:443" -servername "$HOST" -showcerts </dev/null 2>/dev/null \
+  | awk '/BEGIN CERT/{n++} /BEGIN CERT/,/END CERT/{print > ("chain-" n ".pem")}'
+for f in chain-*.pem; do
+  openssl x509 -in "$f" -noout -text | grep -E 'Subject:|Issuer:|Public-Key:|ASN1 OID|CA:TRUE'
+  echo
+done
+```
+
+Each block is one certificate. Read it like this:
+
+- **A block with both `CA:TRUE` and `prime256v1` is the problem.** `prime256v1` is another name for P-256. Ask your certificate or hosting provider for a replacement from a different chain, and install it before March 15.
+- **The first block is your own certificate.** P-256 there doesn't trigger Chrome's warning, but Google recommends moving off it too.
+- **The top root is often not sent by the server.** If the last block's issuer isn't shown as its own block, ask your provider which key type that root uses.
+
+Let's Encrypt is fine here: its authorities [use P-384 or RSA](https://letsencrypt.org/2026/12/03/crypto-algorithms.html). It recommends requesting P-384 or 3072-bit RSA for your own certificate. Private certificate authorities that you run internally are not affected by Chrome's change.
+
+### 2. Find where your own code uses these keys
+
+```bash
+git grep -nE "ES256|EdDSA|[Ee]d25519|prime256v1|secp256r1|P-256" -- . ':!*.lock' ':!package-lock.json'
+```
+
+Common hits are login tokens, webhook signatures, license keys and single sign-on settings. Keys created in a cloud console won't show up, so check your key management service and identity provider as well.
+
+### 3. Sort the results, then move the signers
+
+- **Shared-secret tokens (HS256):** leave them alone.
+- **RS256 with 2048 bits or more:** acceptable through 2028. No rush.
+- **ES256 or EdDSA that you sign:** plan a move this year. ES384 and RS256 are the widely supported stopgaps. The long-term replacement is ML-DSA, which has a [published standard for JWTs](https://datatracker.ietf.org/doc/rfc9964/), but every service that checks your tokens must support it first.
+- **Tokens you only verify:** the issuer decides. Look for code that accepts a single algorithm.
+
+That last point can cause an outage. Vercel says its OIDC tokens, now RS256, [are moving to ML-DSA](https://vercel.com/blog/vercels-response-to-the-nsa-guidance-on-post-quantum-cryptography). If your backend accepts only RS256 from Vercel, that change could lock it out. No date was given when this was checked.
+
+When you change your own signing key, go in this order:
+
+1. Teach every verifier to accept the new algorithm, tied to the new key.
+2. Publish the new public key next to the old one.
+3. Start signing with the new key.
+4. Remove the old key after the last old token has expired.
+
+Keep the list of accepted algorithms explicit. Never let the token itself choose.
+
+### 4. Create new SSH keys as P-384
+
+OpenSSH 10.7, released December 28, [now creates P-384 keys by default](https://www.openssh.com/releasenotes.html) instead of Ed25519. GitHub's setup guide also shows P-384 now:
+
+```bash
+ssh-keygen -t ecdsa -b 384 -C "deploy@example.com"
+```
+
+Use it for new keys, and replace old ones at your next rotation. To see which types a server accepts today:
+
+```bash
+ssh-keygen -lf ~/.ssh/authorized_keys
+```
+
+### 5. Don't remove ES256 from passkeys
+
+Many passkeys are P-256 keys. If you drop ES256 from your server's settings, customers who use them can't sign in. Neither NIST's announcement nor the joint statement mentions passkeys, so there is no official migration path to follow yet. Keep accepting them, and make sure your library can add new algorithms later. Our [passkey rollout plan](/blog/passkeys-saas-rollout-recovery) covers recovery, which you would need if a credential type ever has to be replaced.
+
+## How to Verify You Are Ready
+
+- **Certificates:** no block in step 1 has both `CA:TRUE` and `prime256v1`, on every public domain.
+- **Connections:** with OpenSSL 3.5 or later, this should mention `X25519MLKEM768`, the post-quantum key exchange that Google and Vercel recommend:
+
+  ```bash
+  openssl s_client -connect app.example.com:443 -tls1_3 </dev/null 2>/dev/null | grep -i group
+  ```
+
+  If it doesn't, ask your host or CDN when it will be available.
+- **Code:** each match from step 2 has an owner and a decision: leave, move this year, or wait for the vendor.
+
+That last list is also a good answer when a customer's security team asks about your post-quantum plan. Don't claim you are "quantum safe". Say what you checked, what you changed and what depends on a supplier.
+
+## What to Watch Next
+
+- **February 10:** Let's Encrypt [cuts certificates to 64 days](https://letsencrypt.org/2026/10/07/64-day-certs.html). If your renewal job has a fixed number of days in it, fix that in the same pass.
+- **Early 2027:** the first post-quantum website certificates. Let's Encrypt is aiming for early February.
+- **NIST's timeline page:** it says the dates will change as research continues, so link to it instead of copying the dates into a policy.
+- **Your identity and cloud providers:** watch for notices about new token algorithms.
+
+## Related Reading
+
+- [Passkeys for SaaS: A Rollout Plan That Preserves Recovery](/blog/passkeys-saas-rollout-recovery)
+- [SSHole: Check Every Alpine Server and Image That Runs sshd](/blog/openssh-sshole-alpine-sshd-check)
+- [What a SaaS Technical Audit Includes](/blog/saas-technical-audit-what-it-includes)
+
+## Next Step
+
+For a small app on a managed host, this is one certificate check and a short list. It is more work when you sign your own tokens, run single sign-on for customers, or have a FIPS requirement in a contract. The [production readiness upgrade](/services/production-readiness-upgrade) covers that inventory and the key changes. Bring your domain list, the search results from step 2, and any contract wording about encryption.
