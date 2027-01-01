@@ -1,9 +1,9 @@
 ---
 title: "GPT-6 Sol and Luna for SaaS: Route Workloads, Don't Replace Everything"
-metaTitle: "GPT-6 Sol and Luna: A SaaS Model Routing Guide"
-description: "A practical model-routing plan for SaaS teams adopting GPT-6 Sol and Luna: classify tasks, measure quality, control cost, and roll out safely."
+metaTitle: "GPT-6 Luna vs Sol vs Astra: SaaS Model Routing Guide"
+description: "Which GPT-6 model fits which SaaS task: Luna for bounded work, Sol for judgment, Astra for the hardest cases. Current prices, evals and safe rollout."
 date: "2026-09-23"
-updated: "2026-09-23"
+updated: "2027-01-01"
 author: "Somanath Khadanga"
 category: "AI SaaS"
 tags:
@@ -19,9 +19,13 @@ relatedService: "/services/ai-saas-development"
 
 ![A model router directing SaaS tasks to Luna, Sol and Astra processing lanes](/images/blog/gpt-6-sol-luna-saas-model-routing.png)
 
+*Updated January 1, 2027: the current models are now GPT-6.2 Sol, GPT-6.3 Astra, GPT-6.1 Terra and GPT-6 Luna. The model IDs, prices and API limits below are updated. The routing advice has not changed.*
+
 OpenAI released GPT-6 Sol and GPT-6 Luna on September 22, 2026. For a SaaS team, the important change is not that there are two new model IDs to paste into an environment variable.
 
 It is that one model no longer needs to serve every AI workflow in your product.
+
+The months since make the point again. Sol has been through two more versions, Astra has moved to 6.3, and a fourth model, Terra, has joined. Luna is still GPT-6. If model IDs are scattered through your code, each of those releases is a search-and-replace. If they sit in one routing policy, each is a one-line change you can test.
 
 The official [OpenAI API changelog](https://developers.openai.com/api/docs/changelog) describes both models as accepting text and image inputs and producing text through the Responses and Chat Completions APIs. Sol is positioned as the balance of intelligence and cost; Luna is the efficient option for focused, high-volume work.
 
@@ -51,7 +55,7 @@ Consider three common SaaS workflows.
 
 **Contract exception review** must compare documents, identify ambiguity, use tools, and explain why a clause needs attention. The cost of a plausible but incomplete answer is higher. This may require Sol with more reasoning or Astra, plus mandatory human review.
 
-These are starting hypotheses, not permanent assignments. OpenAI's [model selection guidance](https://developers.openai.com/api/docs/guides/model-selection) similarly frames Luna for scoped tasks, triage, and frequent automations; Sol for everyday work that needs judgment; and Astra for ambiguous, demanding work. It also recommends testing the same inputs and keeping the lightest setting that meets the required quality bar.
+These are starting hypotheses, not permanent assignments. OpenAI's [model selection guidance](https://developers.openai.com/api/docs/guides/model-selection) similarly suggests GPT-6 Luna for small, repeatable tasks, GPT-6.2 Sol at medium effort as the starting point for most API workflows, and GPT-6.3 Astra for harder work such as tracing a bug across services. Test the same inputs on each, and keep the lightest setting that meets your quality bar.
 
 ## Use Three Lanes, Not a Clever Black Box
 
@@ -87,6 +91,10 @@ Reserve Astra for tasks whose ambiguity, breadth, or consequence justifies the s
 
 This lane still needs limits. “Use the best model” is not a safety policy. Keep tool permissions, approval gates, timeouts, and output validation independent from model choice. The model may improve; the consequences of a bad tool call remain yours.
 
+### Where GPT-6.1 Terra fits
+
+OpenAI added GPT-6.1 Terra on October 26 and recommends it for interpreting visual information such as charts and screenshots. Treat it as a specialist, not a fourth step on the ladder: add it only if you have a visual task, and test it there against Sol.
+
 ## Route on Consequence and Complexity
 
 A useful router can begin with explicit product signals instead of asking another model to guess which model it needs.
@@ -104,12 +112,12 @@ const policy = {
     humanReview: false,
   },
   account_summary: {
-    model: "gpt-6-sol",
+    model: "gpt-6.2-sol",
     reasoning: "medium",
     humanReview: true,
   },
   contract_review: {
-    model: "gpt-6-astra",
+    model: "gpt-6.3-astra",
     reasoning: "high",
     humanReview: true,
   },
@@ -138,7 +146,16 @@ Avoid a maze of hidden thresholds. If an engineer cannot explain why a request r
 
 Token price matters, but it is not the unit your customer buys.
 
-The current [OpenAI pricing page](https://developers.openai.com/api/docs/pricing) lists Standard short-context rates of $2 input and $10 output per million tokens for GPT-6 Sol, and $0.10 input and $0.50 output for GPT-6 Luna. Cached input has a lower rate, while long-context and other processing tiers have different prices.
+The current [OpenAI pricing page](https://developers.openai.com/api/docs/pricing) lists these Standard short-context rates per million tokens, as read on January 1, 2027:
+
+| Model | Input | Cached input | Output |
+| --- | --- | --- | --- |
+| GPT-6 Luna | $0.10 | $0.01 | $0.50 |
+| GPT-6.1 Terra | $1.00 | $0.05 | $5.00 |
+| GPT-6.2 Sol | $2.00 | $0.10 | $10.00 |
+| GPT-6.3 Astra | $8.00 | $0.40 | $40.00 |
+
+Long-context requests and other processing tiers have different prices.
 
 Those numbers make Luna attractive for volume, but a cheap first call is not cheap if it frequently needs a Sol retry, manual correction, or a second tool sequence.
 
@@ -161,7 +178,9 @@ Measure cost alongside acceptance rate. A route is successful only when it compl
 
 Model choice is only one control. Reasoning effort changes the operating point inside a model family.
 
-OpenAI's current [GPT-6 model guidance](https://developers.openai.com/api/docs/guides/latest-model) says Sol and Luna support `none`, `low`, `medium`, `high`, `xhigh`, and `max`, while Astra does not support `none`. It also recommends the Responses API for tool use; reasoning with tools through Chat Completions has compatibility limits.
+The available settings differ by model, and this can break an upgrade. [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) supports `none`, `low`, `medium`, `high`, `xhigh`, and `max`. The original GPT-6 Sol accepted `none` too, but [GPT-6.2 Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol) rejects requests that set it, and GPT-6.3 Astra starts at `low`.
+
+Tool use has a similar trap. OpenAI's [changelog](https://developers.openai.com/api/docs/changelog) says tool calling on GPT-6.2 requires the Responses API. Luna can call functions through Chat Completions only with effort set to `none`. If your product still uses Chat Completions with tools, plan that move before you switch Sol versions.
 
 Start low for bounded transformations. Increase effort when your evals show that the task benefits from more deliberate reasoning. Do not use maximum effort as a substitute for better context, clearer tools, or a narrower workflow.
 
@@ -248,7 +267,7 @@ Convenient aliases can make behavior drift difficult to investigate. For critica
 
 ### Ignoring residency and processing constraints
 
-Model availability does not guarantee that every processing tier fits your data commitments. The official pricing and model guidance currently note that EU data residency for GPT-6 Sol and Luna is available only with Standard processing. Recheck this before promising a region or latency tier, and review the architecture questions in [Regional AI Inference](/blog/regional-ai-inference-data-residency-saas).
+Model availability does not guarantee that every processing tier fits your data commitments. For example, OpenAI lists EU data residency for GPT-6 Luna with Standard, Fast, Flex and Batch processing, but the original GPT-6 Sol excludes Fast. Regional processing also adds 10% to token prices for these models. Check the page for the exact version you use before promising a region or latency tier, and review the architecture questions in [Regional AI Inference](/blog/regional-ai-inference-data-residency-saas).
 
 ## A Seven-Step Rollout Plan
 
@@ -262,7 +281,7 @@ Model availability does not guarantee that every processing tier fits your data 
 
 ## What I Would Do Now
 
-I would not migrate every production call to GPT-6 Sol or Luna this week.
+I would not migrate every production call to the newest Sol or Astra this week.
 
 I would choose one high-volume, reversible workflow and test Luna against its current model with a frozen evaluation set. I would choose one judgment-heavy workflow and test Sol. I would keep Astra as an explicit escalation lane for cases whose value and complexity justify it.
 
@@ -270,4 +289,12 @@ Then I would ship the router as versioned product policy: named task classes, ex
 
 Sol and Luna make finer-grained AI economics possible. The durable advantage is not getting onto the newest model fastest. It is building a product that knows which work deserves which level of intelligence—and can prove that the choice still works.
 
-If your AI feature is still a single prompt wired directly to a provider, a focused [SaaS MVP development review](/services/saas-mvp-development) can turn that experiment into a testable, observable product boundary before model routing becomes another layer of hidden complexity.
+## Related Reading
+
+- [How to Evaluate AI Agents Before Production](/blog/how-to-evaluate-ai-agents-before-production)
+- [OpenAI Shuts Down GPT-4o and GPT-4.1 on January 14: What to Change Now](/blog/openai-gpt-4o-gpt-4-1-shutdown-january-2027)
+- [Regional AI Inference and Data Residency for SaaS](/blog/regional-ai-inference-data-residency-saas)
+
+## Next Step
+
+List every place your product calls a model, with its model ID, reasoning effort and API. If your AI feature is still a single prompt wired directly to a provider, [AI SaaS development](/services/ai-saas-development) help can turn it into a testable, observable product boundary before model routing becomes another layer of hidden complexity. Bring that list and a few real examples of good and bad output.

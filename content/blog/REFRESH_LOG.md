@@ -228,3 +228,9 @@ The title and description rewrites have not raised CTR. Most of these pages also
 - metaTitle: "Next.js Turbopack Build Cache: A Practical CI Guide" → "Next.js Turbopack Build Cache in CI: Setup and Cache Keys" (57)
 - description: "Use Next.js 16.3's Turbopack build cache safely in CI: choose cache keys, measure warm builds, prevent stale outputs, and keep a clean-build escape hatch." → "The Turbopack build cache is on by default since Next.js 16.3, but CI must persist .next/cache. Set it up, pick safe cache keys, measure it, or opt out." (152)
 - `updated` → 2027-01-01; URL and `date` unchanged. validate:blog passed.
+
+**5. /blog/gpt-6-sol-luna-saas-model-routing: low CTR and version drift (1 / 116 / 0.9% / 7.2).** Queries: luna route (1 impression).
+- Current models are GPT-6.2 Sol, GPT-6.3 Astra, GPT-6.1 Terra and GPT-6 Luna. Updated IDs, prices, reasoning settings and tool-calling limits. Added Related Reading, Next Step and the relatedService link. Source: OpenAI changelog, pricing and model pages.
+- metaTitle: "GPT-6 Sol and Luna: A SaaS Model Routing Guide" → "GPT-6 Luna vs Sol vs Astra: SaaS Model Routing Guide" (52)
+- description: "A practical model-routing plan for SaaS teams adopting GPT-6 Sol and Luna: classify tasks, measure quality, control cost, and roll out safely." → "Which GPT-6 model fits which SaaS task: Luna for bounded work, Sol for judgment, Astra for the hardest cases. Current prices, evals and safe rollout." (149)
+- `updated` → 2027-01-01; URL and `date` unchanged. validate:blog passed.
