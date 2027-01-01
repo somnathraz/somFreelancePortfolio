@@ -210,3 +210,9 @@ The title and description rewrites have not raised CTR. Most of these pages also
 - metaTitle: unchanged, "Node.js 26 Breaking Changes and LTS Upgrade Plan"
 - description: "Node.js 26 is LTS. Breaking changes from Node 24 (native addons, libatomic, stream internals), the patch to deploy, and a tested upgrade and rollback plan." → "Node.js 26 is LTS, and 26.15.1 is the minimum safe version. Breaking changes from Node 24, a step-by-step upgrade plan, tests and rollback." (139)
 - `updated` → 2027-01-01; URL and `date` unchanged. validate:blog passed.
+
+**2. /blog/github-actions-ubuntu-latest-26-04-migration: low CTR and version drift (9 / 1,542 / 0.6% / 8.0).** Queries: ubuntu-latest github actions; github actions ubuntu-latest; github ubuntu 26.04.
+- The migration is complete; the post still described it as upcoming. Refreshed the version table and tool cache (Node.js 26 is now cached, with an old version on the 24.04 image). Sources: actions/runner-images README, issue 14748 and both image lists.
+- metaTitle: "GitHub Actions ubuntu-latest to Ubuntu 26.04: Fix Guide" → "GitHub Actions ubuntu-latest Is Now Ubuntu 26.04: Fixes" (55)
+- description: "GitHub Actions is moving ubuntu-latest to Ubuntu 26.04 by November 19, 2026. See which default tools changed or were removed, and how to test, pin and fix CI." → "ubuntu-latest in GitHub Actions now runs Ubuntu 26.04. See which tool versions changed, what was removed, and how to fix CI or pin ubuntu-24.04." (144)
+- `updated` → 2027-01-01; URL and `date` unchanged. validate:blog passed.
