@@ -1,0 +1,138 @@
+---
+title: "Zapier Breach: Any Key Typed Into a Zap Step Needs Replacing, Even in Deleted Zaps"
+metaTitle: "Zapier Breach: Which API Keys to Rotate Today"
+description: "Zapier says to treat any API key typed into a Zap step as exposed, including in deleted Zaps. What to rotate, what is safe, and what the scanner can miss."
+primaryKeyword: "Zapier breach"
+date: "2027-01-02"
+updated: "2027-01-02"
+author: "Somanath Khadanga"
+readTime: "6 min read"
+category: "Security"
+tags:
+  - Zapier
+  - API key rotation
+  - SaaS security
+  - incident response
+  - js-yaml
+shareImage: "/images/blog/zapier-breach-rotate-api-keys-january-2027.png"
+relatedService: "/services/production-readiness-upgrade"
+---
+
+![Calm illustration of a row of connected paper cards on a desk, one card with a key taped to it, next to a small closed safe](/images/blog/zapier-breach-rotate-api-keys-january-2027.png)
+
+If anyone on your team ever pasted an API key into a Zapier step, replace that key today. On December 31, Zapier [announced](https://help.zapier.com/hc/en-us/articles/51564498263181-Security-Bulletin-December-31-2026-Unauthorized-access-to-internal-analytics-tool) that someone had used an employee's account to query customer data, including the settings of customers' Zaps.
+
+The queries ran from March 30 to July 27, 2026. Zapier found them on December 28, while looking into a report of misused API tokens. So a stolen key may have been usable for months, and deleting the Zap doesn't help: paused and deleted Zaps were in the data too.
+
+## Which Keys Are at Risk
+
+It depends on where the key was stored.
+
+| Where the key was | Zapier's position | What to do |
+| --- | --- | --- |
+| Typed into a Webhooks step, a Code step (including StoreClient) or a URL | Treat as exposed | Replace it and revoke the old one |
+| Saved in an App Connection, including API by Zapier and private apps | No evidence of exposure | Nothing, unless the same key was also typed into a step |
+| Customer data that passed through a Zap when it ran | No evidence of access | Nothing for now |
+
+The queries also covered names, email addresses, hashed passwords and some support ticket content. Zapier is still working out how much.
+
+**What isn't known:** how many customers are affected, how the employee's account was taken over, and which keys were kept or used. Zapier says it is contacting organizations where it found keys that may have been typed into steps. Don't wait for that email, because its investigation is still open.
+
+## What to Do Today
+
+### 1. List the keys, starting with the scanner
+
+An account admin should open Zapier's [Credential Cleanup Tool](https://zapier.com/app/assets/connections/credential-cleanup), which flags steps that may contain a key. Then check by hand what it can miss. Zapier says a clean scan doesn't prove there are no keys:
+
+- **Deleted Zaps and older versions** are not scanned. Ask whoever built your automations, and look through old setup documents.
+- **Keys inside web addresses**, such as `?api_key=...`, can be missed.
+- **Unusual header names** can be missed. Open each Webhooks step and read its headers.
+
+Then work backwards. In Stripe, OpenAI, GitHub, your email provider and your CRM, list the active keys and ask which ones were ever given to Zapier. A key with no known owner goes on the list.
+
+Include web addresses that work like passwords. A [Slack incoming webhook URL](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/), for example, contains a secret, and anyone who has it can post to that channel.
+
+### 2. Replace the most powerful keys first
+
+Use this order:
+
+1. Keys that can move money, read customer data or change production.
+2. Keys that run up a bill, such as AI and SMS providers.
+3. Everything else, including read-only and test keys.
+
+For each key:
+
+1. Create a new one with only the permissions that Zap needs.
+2. Save it in an App Connection. For custom requests, Zapier recommends API by Zapier or a private app, not a Webhooks or Code step.
+3. Switch every place that used the old key. The same key may also be in your servers or CI.
+4. Run the Zap once and confirm it works.
+5. **Revoke the old key.** Until you do, the exposed copy still works.
+
+For a payment or production key, don't leave a long overlap. In Stripe, [rotating a key](https://docs.stripe.com/keys) lets you choose when the old one expires, including right away. The new key keeps the old permissions, so if the old one had full access, create a restricted key instead.
+
+### 3. Check whether an old key was used
+
+Look at each provider's logs from **March 30, 2026 to today**, not just to July 27. A key copied in July could have been used in November. Look for:
+
+- requests from addresses or countries you don't recognize;
+- large exports or list calls that your Zap never makes;
+- new keys, users or webhooks that nobody on your team created;
+- unexplained jumps in usage or cost.
+
+Save the logs before they expire. If they don't go back to March, write that down: "no logs" is not the same as "no misuse". If you find access to customer data, speak to your lawyer about notification duties before you send anything.
+
+### 4. Secure the Zapier account
+
+Turn on two-factor authentication for every member. If someone used their Zapier password elsewhere, change it there too. Expect fake "Zapier security" emails, since names and addresses were queried. Zapier says it never asks for passwords or API keys by email, phone or chat.
+
+## If Your Product Issues API Keys
+
+Your customers may have pasted **your** keys into their Zaps. This is easy to overlook if you offer an API but no official Zapier app, because Webhooks steps are then the obvious way to connect.
+
+- Search your help pages for instructions that tell users to paste a key into a Webhooks or Code step, and change them.
+- Tell API customers what happened and how to replace their key. Say plainly that your own systems were not the source, if that is what you have confirmed.
+- Make sure a customer can create a second key before removing the first. Otherwise every replacement means downtime.
+
+## How to Verify You Are Done
+
+- Every key on your list has a new value, an owner and a revocation date.
+- A request with each old key now fails. Test this with a harmless read-only call.
+- The cleanup tool shows nothing open, and you have checked the three gaps above by hand.
+- Each provider's logs have been reviewed, or the missing period is written down.
+
+## Also Today: Update js-yaml if You Read Other People's YAML
+
+js-yaml, a very common npm package for reading YAML files, published three high-severity advisories on January 1 and 2. A crafted file can freeze a Node.js process. In the [newest one](https://github.com/nodeca/js-yaml/security/advisories/GHSA-82pm-4f9v-ffh7), the reporter measured a block of about 6 seconds from a 600 KB file.
+
+**The first fix was incomplete.** Versions 4.4.0 and 3.16.0 are still affected, so go to one of these:
+
+| You use | Update to |
+| --- | --- |
+| 5.x | 5.7.0 or later |
+| 4.x | 4.4.1 or later |
+| 3.x | 3.16.1 or later |
+
+```bash
+npm ls js-yaml
+npm update js-yaml
+npm ls js-yaml
+```
+
+This is urgent only if your server reads YAML that strangers can send, such as an import feature or a config upload. If js-yaml is there only because ESLint or a build tool uses it on your own files, update it with your next release. Also set a small upload limit, but don't rely on it: for the [related flaw in `dump()`](https://github.com/nodeca/js-yaml/security/advisories/GHSA-crgq-37j7-w85h), the maintainers say limiting input size is not enough.
+
+Don't wait for `npm audit` to tell you. When this was checked on January 2, GitHub's reviewed advisory database did not list these three yet.
+
+## What to Watch Next
+
+- **Zapier's bulletin.** It was last updated on January 1 (Pacific time), and the investigation continues. Check it again this week for changes to the "no evidence" statements about App Connections.
+- **Emails from your other vendors.** Zapier is working with integration partners, so a provider may cancel a key for you.
+
+## Related Reading
+
+- [What the Vercel Security Incident Should Teach SaaS Teams](/blog/vercel-security-incident-production-readiness)
+- [Prompt Theft at AI Inference Providers: What to Check and Rotate](/blog/ai-inference-provider-prompt-theft-openrouter)
+- [Your AI Agent Needs Its Own Identity: A SaaS Access Blueprint](/blog/ai-agent-identity-saas-access-blueprint)
+
+## Next Step
+
+With a handful of Zaps, this is an afternoon of work. It gets harder when one key is shared by Zapier, your servers and your CI, or when nobody knows who owns it. The [production readiness upgrade](/services/production-readiness-upgrade) covers finding those keys, splitting them and making replacement routine. Bring the list from step 1 and a note of which providers' logs you could not check.
